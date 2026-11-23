@@ -522,3 +522,83 @@ main h1 {
         flex-wrap: wrap;
     }
 }
+.rematch-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 20px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--social-bg);
+    text-align: left;
+}
+
+.rematch-panel h2 {
+    margin: 0;
+}
+
+.rematch-panel p {
+    line-height: 1.4;
+}
+
+.rematch-panel label {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-h);
+}
+
+.rematch-panel select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--text-h);
+    font: inherit;
+    font-size: 0.95rem;
+}
+
+.rematch-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.rematch-primary-button,
+.rematch-secondary-button {
+    padding: 10px 16px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.rematch-primary-button {
+    background: var(--accent);
+    color: white;
+    border-color: var(--accent);
+}
+
+.rematch-secondary-button {
+    background: var(--bg);
+    color: var(--text-h);
+}
+
+.rematch-primary-button:hover,
+.rematch-secondary-button:hover {
+    filter: brightness(0.95);
+}
+
+.rematch-primary-button:focus-visible,
+.rematch-secondary-button:focus-visible,
+.rematch-panel select:focus-visible {
+    outline: 3px solid var(--accent-border);
+    outline-offset: 2px;
+}
+
+.rematch-panel button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}

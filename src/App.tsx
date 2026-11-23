@@ -117,7 +117,14 @@ const [connectionStatus, setConnectionStatus] =
 
     const [connectionError, setConnectionError] =
         useState<string | null>(null);
+const [newGameRequest, setNewGameRequest] =
+    useState<{
+        requestedBy: Color;
+        colorPreference: "alternate" | "keep";
+    } | null>(null);
 
+const [newGameColorPreference, setNewGameColorPreference] =
+    useState<"alternate" | "keep">("alternate");
 
     /*
      * Store the GameConnection outside React state.
@@ -163,6 +170,8 @@ const connectToGame = useCallback((
 setSelectedSquare(null);
 previousGameStatusRef.current = null;
 setEndAnimationPhase("idle");
+setNewGameRequest(null);
+setNewGameColorPreference("alternate");
 
         connectionRef.current?.close();
 
@@ -242,6 +251,42 @@ setEndAnimationPhase("idle");
                             "disconnected"
                         );
                     },
+                    onNewGameRequest: (
+    requestedBy,
+    colorPreference
+) => {
+    setNewGameRequest({
+        requestedBy,
+        colorPreference,
+    });
+},
+
+onNewGameRequestCleared: () => {
+    setNewGameRequest(null);
+},
+
+onNewGameStarted: (
+    role,
+    color,
+    state
+) => {
+    // The server is authoritative about the new assignment.
+    setPlayerRole(role);
+    setPlayerColor(color);
+    setGameState(state);
+
+    // Clear any state belonging to the previous game.
+    setNewGameRequest(null);
+    setNewGameColorPreference("alternate");
+    setPromotionSquare(null);
+    setSelectedSquare(null);
+    setConnectionError(null);
+
+    // Prevent the previous game's terminal status from
+    // triggering the end-game animation again.
+    previousGameStatusRef.current = state.status;
+    setEndAnimationPhase("idle");
+},
                 }
             );
 
@@ -679,7 +724,76 @@ function handleDeclineDraw() {
     }
 }
 
+function handleRequestNewGame() {
+    if (
+        !isGameOver ||
+        playerRole !== "player" ||
+        connectionStatus !== "connected" ||
+        newGameRequest !== null
+    ) {
+        return;
+    }
 
+    try {
+        connectionRef.current?.requestNewGame(
+            newGameColorPreference
+        );
+    } catch (error) {
+        setConnectionError(
+            error instanceof Error
+                ? error.message
+                : "Failed to request a new game."
+        );
+    }
+}
+
+function handleAcceptNewGame() {
+    if (!newGameRequest || newGameRequest.requestedBy === playerColor) {
+        return;
+    }
+
+    try {
+        connectionRef.current?.acceptNewGame();
+    } catch (error) {
+        setConnectionError(
+            error instanceof Error
+                ? error.message
+                : "Failed to accept the new game."
+        );
+    }
+}
+
+function handleDeclineNewGame() {
+    if (!newGameRequest || newGameRequest.requestedBy === playerColor) {
+        return;
+    }
+
+    try {
+        connectionRef.current?.declineNewGame();
+    } catch (error) {
+        setConnectionError(
+            error instanceof Error
+                ? error.message
+                : "Failed to decline the new game."
+        );
+    }
+}
+
+function handleCancelNewGame() {
+    if (!newGameRequest || newGameRequest.requestedBy !== playerColor) {
+        return;
+    }
+
+    try {
+        connectionRef.current?.cancelNewGame();
+    } catch (error) {
+        setConnectionError(
+            error instanceof Error
+                ? error.message
+                : "Failed to cancel the new game request."
+        );
+    }
+}
     /*
      * --------------------------------------------------
      * Render
@@ -693,6 +807,22 @@ function handleDeclineDraw() {
             gameState.status === "stalemate" ||
             gameState.status === "draw"
         );
+    const isNewGameRequester =
+    newGameRequest !== null &&
+    newGameRequest.requestedBy === playerColor;
+
+    const canRequestNewGame =
+        isGameOver &&
+        playerRole === "player" &&
+        connectionStatus === "connected" &&
+        newGameRequest === null;
+
+    const canRespondToNewGame =
+        isGameOver &&
+        playerRole === "player" &&
+        connectionStatus === "connected" &&
+        newGameRequest !== null &&
+        !isNewGameRequester;
 
     const resultMessage = gameState
         ? gameState.winner
@@ -749,7 +879,99 @@ function handleDeclineDraw() {
                                     <p>{resultDetail}</p>
                                 </div>
                             )}
+                            {/* Rematch controls */}
 
+{canRequestNewGame && (
+    <section className="rematch-panel">
+        <h2>Play Again?</h2>
+        <p>Start another game with your opponent.</p>
+
+        <label htmlFor="new-game-color-preference">
+            Color preference
+        </label>
+
+        <select
+            id="new-game-color-preference"
+            value={newGameColorPreference}
+            onChange={event =>
+                setNewGameColorPreference(
+                    event.target.value as "alternate" | "keep"
+                )
+            }
+        >
+            <option value="alternate">Alternate Colors</option>
+            <option value="keep">Keep Colors</option>
+        </select>
+
+        <button
+            className="rematch-primary-button"
+            onClick={handleRequestNewGame}
+        >
+            Request New Game
+        </button>
+    </section>
+)}
+
+{newGameRequest && isNewGameRequester && (
+    <section className="rematch-panel">
+        <h2>Waiting for Opponent</h2>
+
+        <p>
+            Your new game request is pending.
+        </p>
+
+        <p>
+            Color preference:{" "}
+            <strong>
+                {newGameRequest.colorPreference === "alternate"
+                    ? "Alternate Colors"
+                    : "Keep Colors"}
+            </strong>
+        </p>
+
+        <button
+            className="rematch-secondary-button"
+            onClick={handleCancelNewGame}
+        >
+            Cancel Request
+        </button>
+    </section>
+)}
+
+{canRespondToNewGame && (
+    <section className="rematch-panel">
+        <h2>New Game Invitation</h2>
+
+        <p>
+            Your opponent wants to play again.
+        </p>
+
+        <p>
+            Color preference:{" "}
+            <strong>
+                {newGameRequest.colorPreference === "alternate"
+                    ? "Alternate Colors"
+                    : "Keep Colors"}
+            </strong>
+        </p>
+
+        <div className="rematch-actions">
+            <button
+                className="rematch-primary-button"
+                onClick={handleAcceptNewGame}
+            >
+                Accept
+            </button>
+
+            <button
+                className="rematch-secondary-button"
+                onClick={handleDeclineNewGame}
+            >
+                Decline
+            </button>
+        </div>
+    </section>
+)}
                             <ChessBoard
                                 pieces={gameState.pieces}
                                 rotation={gameState.rotation}

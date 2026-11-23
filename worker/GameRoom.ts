@@ -24,6 +24,14 @@ import type {
     ServerMessage,
 } from "../src/game/protocol";
 
+type NewGameColorPreference = "alternate" | "keep";
+
+interface PendingNewGame {
+    requestedBy: Color;
+    colorPreference: "alternate" | "keep";
+    requestedAt: number;
+}
+
 interface RoomRecord {
     gameId: string;
     gameState: GameState;
@@ -34,6 +42,7 @@ interface RoomRecord {
         square: Square;
         color: Color;
     } | null;
+    pendingNewGame: PendingNewGame | null;
 }
 
 interface ConnectionAttachment {
@@ -52,6 +61,9 @@ interface JoinRoomRequest {
 }
 
 const ROOM_STORAGE_KEY = "room";
+//debug variant
+//const ROOM_EXPIRATION_MS = 60 * 1000;
+const ROOM_EXPIRATION_MS = 3 * 60 * 60 * 1000;
 
 export class GameRoom extends DurableObject<Env> {
     private async getRoom(): Promise<RoomRecord | null> {
@@ -65,6 +77,61 @@ export class GameRoom extends DurableObject<Env> {
     private async saveRoom(room: RoomRecord): Promise<void> {
         await this.ctx.storage.put(ROOM_STORAGE_KEY, room);
     }
+
+    private getConnectedPlayerColors(): Set<Color> {
+    const connectedPlayers = new Set<Color>();
+
+    for (const ws of this.ctx.getWebSockets()) {
+        const attachment =
+            ws.deserializeAttachment() as
+                | ConnectionAttachment
+                | null;
+
+        if (
+            attachment?.role === "player" &&
+            attachment.color !== null
+        ) {
+            connectedPlayers.add(attachment.color);
+        }
+    }
+
+    return connectedPlayers;
+}
+
+private async cancelRoomExpiration(): Promise<void> {
+    await this.ctx.storage.deleteAlarm();
+}
+
+private async scheduleRoomExpirationIfNeeded(): Promise<void> {
+    const room = await this.getRoom();
+
+    // Do not schedule cleanup for a room that no longer exists.
+    if (!room) {
+        return;
+    }
+
+    const connectedPlayers = this.getConnectedPlayerColors();
+
+    // At least one player is still connected.
+    // Make sure no expiration alarm remains scheduled.
+    if (connectedPlayers.size > 0) {
+        await this.cancelRoomExpiration();
+        return;
+    }
+
+    // Preserve an existing deadline rather than repeatedly
+    // extending the expiration window.
+    const existingAlarm = await this.ctx.storage.getAlarm();
+
+    if (existingAlarm !== null) {
+        return;
+    }
+
+    // Neither player is connected.
+    await this.ctx.storage.setAlarm(
+        Date.now() + ROOM_EXPIRATION_MS
+    );
+}
 
     async fetch(request: Request): Promise<Response> {
         const url = new URL(request.url);
@@ -133,6 +200,7 @@ export class GameRoom extends DurableObject<Env> {
             blackToken: "",
             spectatorTokens: [],
             pendingPromotion: null,
+            pendingNewGame: null,
         };
 
         await this.saveRoom(room);
@@ -303,6 +371,39 @@ export class GameRoom extends DurableObject<Env> {
             return;
         }
 
+        if (parsed.type === "request_new_game") {
+    await this.handleNewGameRequest(
+        ws,
+        attachment.color,
+        parsed.colorPreference
+    );
+    return;
+}
+
+if (parsed.type === "accept_new_game") {
+    await this.handleNewGameAcceptance(
+        ws,
+        attachment.color
+    );
+    return;
+}
+
+if (parsed.type === "decline_new_game") {
+    await this.handleNewGameDecline(
+        ws,
+        attachment.color
+    );
+    return;
+}
+
+if (parsed.type === "cancel_new_game") {
+    await this.handleNewGameCancellation(
+        ws,
+        attachment.color
+    );
+    return;
+}
+
         if (parsed.type === "move") {
             await this.handleMove(
                 ws,
@@ -411,6 +512,12 @@ private async authenticate(
         token,
     } satisfies ConnectionAttachment);
 
+    // A successfully authenticated player has returned.
+// Cancel any pending room expiration.
+if (role === "player") {
+    await this.cancelRoomExpiration();
+}
+
     // Send the latest authoritative game state.
     this.send(ws, {
         type: "authenticated",
@@ -429,6 +536,15 @@ private async authenticate(
             gameState: room.gameState,
         });
     }
+
+       // Restore a pending rematch request after reconnection.
+    if (room.pendingNewGame) {
+        this.send(ws, {
+            type: "new_game_request",
+            requestedBy: room.pendingNewGame.requestedBy,
+            colorPreference: room.pendingNewGame.colorPreference,
+        });
+    } 
 }
 
 
@@ -743,23 +859,276 @@ private async handleDrawDecline(
     });
 }
 
-webSocketClose(
+private async handleNewGameRequest(
+    ws: WebSocket,
+    color: Color,
+    colorPreference: NewGameColorPreference
+): Promise<void> {
+    const room = await this.getRoom();
+
+    if (!room) {
+        this.sendError(ws, "Game does not exist.");
+        return;
+    }
+
+    // A rematch can only be requested after the current game ends.
+    if (
+        room.gameState.status !== "checkmate" &&
+        room.gameState.status !== "stalemate" &&
+        room.gameState.status !== "draw"
+    ) {
+        this.sendError(
+            ws,
+            "A new game can only be requested after the current game ends."
+        );
+        return;
+    }
+
+    if (room.pendingNewGame) {
+        this.sendError(
+            ws,
+            "A new game request is already pending."
+        );
+        return;
+    }
+
+    // Both players must currently be connected.
+    const connectedPlayers = this.getConnectedPlayerColors();
+
+    if (
+        !connectedPlayers.has("white") ||
+        !connectedPlayers.has("black")
+    ) {
+        this.sendError(
+            ws,
+            "Both players must be connected to request a new game."
+        );
+        return;
+    }
+
+    room.pendingNewGame = {
+        requestedBy: color,
+        colorPreference,
+        requestedAt: Date.now(),
+    };
+
+    await this.saveRoom(room);
+
+    this.broadcast({
+        type: "new_game_request",
+        requestedBy: color,
+        colorPreference,
+    });
+}
+
+
+private async handleNewGameAcceptance(
+    ws: WebSocket,
+    color: Color
+): Promise<void> {
+    const room = await this.getRoom();
+
+    if (!room) {
+        this.sendError(ws, "Game does not exist.");
+        return;
+    }
+
+    const pending = room.pendingNewGame;
+
+    if (!pending) {
+        this.sendError(ws, "There is no pending new game request.");
+        return;
+    }
+
+    if (pending.requestedBy === color) {
+        this.sendError(ws, "You cannot accept your own request.");
+        return;
+    }
+
+    // Both players must still be connected.
+    const connectedPlayers = this.getConnectedPlayerColors();
+
+    if (
+        !connectedPlayers.has("white") ||
+        !connectedPlayers.has("black")
+    ) {
+        this.sendError(
+            ws,
+            "Both players must be connected to start a new game."
+        );
+        return;
+    }
+
+    // Confirm the existing game is still over.
+    if (
+        room.gameState.status !== "checkmate" &&
+        room.gameState.status !== "stalemate" &&
+        room.gameState.status !== "draw"
+    ) {
+        this.sendError(ws, "The current game has not ended.");
+        return;
+    }
+
+    // Alternate the players' colors if requested.
+    if (pending.colorPreference === "alternate") {
+        const previousWhiteToken = room.whiteToken;
+
+        room.whiteToken = room.blackToken;
+        room.blackToken = previousWhiteToken;
+    }
+
+    // Initialize a fresh game in the existing room.
+    room.gameState = structuredClone(initialGameState);
+    room.pendingPromotion = null;
+    room.pendingNewGame = null;
+
+    await this.saveRoom(room);
+
+    // Update every connected client's assigned color and
+    // send the new authoritative game state.
+    for (const clientSocket of this.ctx.getWebSockets()) {
+        const attachment =
+            clientSocket.deserializeAttachment() as
+                | ConnectionAttachment
+                | null;
+
+        if (!attachment?.token) {
+            continue;
+        }
+
+        let updatedColor: Color | null = null;
+
+        if (attachment.role === "player") {
+            if (attachment.token === room.whiteToken) {
+                updatedColor = "white";
+            } else if (attachment.token === room.blackToken) {
+                updatedColor = "black";
+            } else {
+                continue;
+            }
+        }
+
+        const updatedAttachment: ConnectionAttachment = {
+            ...attachment,
+            color: updatedColor,
+        };
+
+        clientSocket.serializeAttachment(updatedAttachment);
+
+        this.send(clientSocket, {
+            type: "new_game_started",
+            role: updatedAttachment.role,
+            color: updatedColor,
+            gameState: room.gameState,
+        });
+    }
+}
+
+private async handleNewGameDecline(
+    ws: WebSocket,
+    color: Color
+): Promise<void> {
+    const room = await this.getRoom();
+
+    if (!room) {
+        this.sendError(ws, "Game does not exist.");
+        return;
+    }
+
+    const pending = room.pendingNewGame;
+
+    if (!pending) {
+        this.sendError(ws, "There is no pending new game request.");
+        return;
+    }
+
+    if (pending.requestedBy === color) {
+        this.sendError(ws, "You cannot decline your own request.");
+        return;
+    }
+
+    room.pendingNewGame = null;
+
+    await this.saveRoom(room);
+
+    this.broadcast({
+        type: "new_game_request_cleared",
+        reason: "declined",
+    });
+}
+
+private async handleNewGameCancellation(
+    ws: WebSocket,
+    color: Color
+): Promise<void> {
+    const room = await this.getRoom();
+
+    if (!room) {
+        this.sendError(ws, "Game does not exist.");
+        return;
+    }
+
+    const pending = room.pendingNewGame;
+
+    if (!pending) {
+        this.sendError(ws, "There is no pending new game request.");
+        return;
+    }
+
+    if (pending.requestedBy !== color) {
+        this.sendError(ws, "Only the requester can cancel this request.");
+        return;
+    }
+
+    room.pendingNewGame = null;
+
+    await this.saveRoom(room);
+
+    this.broadcast({
+        type: "new_game_request_cleared",
+        reason: "cancelled",
+    });
+}
+
+
+async webSocketClose(
     ws: WebSocket,
     code: number,
     reason: string,
     wasClean: boolean
-): void {
-    /*
-     * The Durable Object manages
-     * the WebSocket lifecycle.
-     *
-     * These values are intentionally
-     * unused for now.
-     */
+): Promise<void> {
+    // These values are not needed for expiration handling.
     void ws;
     void code;
     void reason;
     void wasClean;
+
+    await this.scheduleRoomExpirationIfNeeded();
+}
+
+async alarm(): Promise<void> {
+    const room = await this.getRoom();
+
+    // The room may already have been deleted.
+    if (!room) {
+        await this.ctx.storage.deleteAlarm();
+        return;
+    }
+
+    const connectedPlayers = this.getConnectedPlayerColors();
+
+    // A player reconnected before the alarm fired.
+    // Preserve the room.
+    if (connectedPlayers.size > 0) {
+        await this.cancelRoomExpiration();
+        return;
+    }
+
+    // No authenticated players are connected.
+    // The three-hour expiration has elapsed.
+    await this.ctx.storage.delete(ROOM_STORAGE_KEY);
+
+    await this.ctx.storage.deleteAlarm();
 }
 
     private broadcast(message: ServerMessage): void {
@@ -826,6 +1195,16 @@ webSocketClose(
             case "accept_draw":
             case "decline_draw":
                 return true;
+            case "request_new_game":
+    return (
+        message.colorPreference === "alternate" ||
+        message.colorPreference === "keep"
+    );
+
+case "accept_new_game":
+case "decline_new_game":
+case "cancel_new_game":
+    return true;
             default:
                 return false;
         }

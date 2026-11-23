@@ -1,3 +1,4 @@
+
 import type {
     Color,
     GameState,
@@ -37,6 +38,19 @@ export type ClientMessage =
       }
     | {
           type: "decline_draw";
+      }
+    | {
+          type: "request_new_game";
+          colorPreference: "alternate" | "keep";
+      }
+    | {
+          type: "accept_new_game";
+      }
+    | {
+          type: "decline_new_game";
+      }
+    | {
+          type: "cancel_new_game";
       };
 
 /**
@@ -62,6 +76,21 @@ export type ServerMessage =
     | {
           type: "player_joined";
           color: Color;
+      }
+    | {
+          type: "new_game_request";
+          requestedBy: Color;
+          colorPreference: "alternate" | "keep";
+      }
+    | {
+          type: "new_game_request_cleared";
+          reason: "declined" | "cancelled";
+      }
+    | {
+          type: "new_game_started";
+          role: PlayerRole;
+          color: Color | null;
+          gameState: GameState;
       }
     | {
           type: "error";

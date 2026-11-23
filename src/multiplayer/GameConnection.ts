@@ -43,7 +43,20 @@ export interface GameConnectionHandlers {
         | "reconnecting"
         | "disconnected"
 ) => void;
+onNewGameRequest?: (
+    requestedBy: Color,
+    colorPreference: "alternate" | "keep"
+) => void;
 
+onNewGameRequestCleared?: (
+    reason: "declined" | "cancelled"
+) => void;
+
+onNewGameStarted?: (
+    role: PlayerRole,
+    color: Color | null,
+    gameState: GameState
+) => void;
     onClose?: () => void;
 }
 
@@ -287,6 +300,33 @@ if (event.code === 4001) {
         });
     }
 
+requestNewGame(
+    colorPreference: "alternate" | "keep"
+): void {
+    this.send({
+        type: "request_new_game",
+        colorPreference,
+    });
+}
+
+acceptNewGame(): void {
+    this.send({
+        type: "accept_new_game",
+    });
+}
+
+declineNewGame(): void {
+    this.send({
+        type: "decline_new_game",
+    });
+}
+
+cancelNewGame(): void {
+    this.send({
+        type: "cancel_new_game",
+    });
+}
+
     close(): void {
         // This is an intentional disconnect, so don't retry.
         this.stopped = true;
@@ -386,7 +426,26 @@ if (event.code === 4001) {
             case "player_joined":
                 // Add a handler when the lobby UI needs it.
                 break;
+case "new_game_request":
+    this.handlers.onNewGameRequest?.(
+        message.requestedBy,
+        message.colorPreference
+    );
+    break;
 
+case "new_game_request_cleared":
+    this.handlers.onNewGameRequestCleared?.(
+        message.reason
+    );
+    break;
+
+case "new_game_started":
+    this.handlers.onNewGameStarted?.(
+        message.role,
+        message.color,
+        message.gameState
+    );
+    break;
             default:
                 this.handlers.onError?.(
                     "Received unknown server message."
