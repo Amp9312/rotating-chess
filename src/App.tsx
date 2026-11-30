@@ -86,6 +86,9 @@ function App() {
     const [playerColor, setPlayerColor] =
         useState<Color | null>(null);
 
+    const playerColorRef = 
+        useRef<Color | null>(null);
+
     const [playerRole, setPlayerRole] =
         useState<PlayerRole | null>(null);
 
@@ -192,6 +195,7 @@ setNewGameColorPreference("alternate");
                     ) => {
                         setPlayerRole(role);
                         setPlayerColor(color);
+                        playerColorRef.current=color;
                         setGameState(state);
                         setConnectionStatus(
                             "connected"
@@ -222,14 +226,11 @@ setNewGameColorPreference("alternate");
                          * Only the player who owns the
                          * promotion should see the dialog.
                          */
-                        if (
-                            color ===
-                            session.color
-                        ) {
-                            setPromotionSquare(
-                                square
-                            );
-                        }
+if (
+    color === playerColorRef.current
+) {
+    setPromotionSquare(square);
+}
 
                         setSelectedSquare(null);
                     },
@@ -273,6 +274,7 @@ onNewGameStarted: (
     // The server is authoritative about the new assignment.
     setPlayerRole(role);
     setPlayerColor(color);
+    playerColorRef.current=color;
     setGameState(state);
 
     // Clear any state belonging to the previous game.
@@ -626,6 +628,7 @@ function handleLeaveGame() {
     setGameState(null);
     setGameId(null);
     setPlayerColor(null);
+    playerColorRef.current = null;
     setPlayerRole(null);
     setSelectedSquare(null);
     setPromotionSquare(null);
@@ -977,6 +980,8 @@ function handleCancelNewGame() {
                                 rotation={gameState.rotation}
                                 selectedSquare={selectedSquare}
                                 legalMoves={legalMoves}
+                                lastMoveFrom={gameState.lastMove?.from ?? null}
+                                lastMoveTo={gameState.lastMove?.to ?? null}
                                 onSquareClick={handleSquareClick}
                                 showCoordinates={showRotationDebug}
                                 showRotationDebug={showRotationDebug}

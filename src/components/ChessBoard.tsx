@@ -23,6 +23,8 @@ interface ChessBoardProps {
     pieces: Piece[];
     selectedSquare?: Square | null;
     legalMoves?: Square[];
+    lastMoveFrom?: Square | null;
+    lastMoveTo?: Square | null;
     readOnly?: boolean;
     rotation?: Rotation;
     onSquareClick?: (
@@ -45,6 +47,8 @@ export function ChessBoard({
     pieces,
     selectedSquare,
     legalMoves = [],
+    lastMoveFrom = null,
+    lastMoveTo = null,
     onSquareClick,
     rotation = 0,
     showCoordinates = false,
@@ -345,6 +349,11 @@ useLayoutEffect(() => {
                         legalMoves.includes(
                             square
                         );
+                    const isLastMoveFrom =
+                        lastMoveFrom === square;
+
+                    const isLastMoveTo =
+                        lastMoveTo === square;
                     return (
                         <div
                             key={square}
@@ -362,6 +371,13 @@ useLayoutEffect(() => {
 
                                 isLegalMove
                                     ? "legal-move-square"
+                                    : "",
+                                isLastMoveFrom
+                                    ? "last-move-from-square"
+                                    : "",
+
+                                isLastMoveTo
+                                    ? "last-move-to-square"
                                     : "",
                             ].join(" ")}
                             style={{

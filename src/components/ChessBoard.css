@@ -47,6 +47,22 @@
     box-shadow: inset 0 0 0 4px #68d391;
 }
 
+/* Previous move highlighting */
+
+.last-move-from-square {
+    background-image: linear-gradient(
+        rgba(255, 210, 70, 0.30),
+        rgba(255, 210, 70, 0.30)
+    );
+}
+
+.last-move-to-square {
+    background-image: linear-gradient(
+        rgba(70, 190, 255, 0.35),
+        rgba(70, 190, 255, 0.35)
+    );
+}
+
 .square-coordinate {
     position: absolute;
     top: 4px;
