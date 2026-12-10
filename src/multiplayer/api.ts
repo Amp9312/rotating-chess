@@ -79,13 +79,17 @@ async function request<T>(
     return response.json() as Promise<T>;
 }
 
-export async function createGame():
-    Promise<GameSession> {
+export async function createGame(
+    /* Created by QWEN: true starts a game against the
+     * built-in computer opponent instead of waiting for
+     * a second human. */
+    solo = false
+): Promise<GameSession> {
     return request<GameSession>(
         "/api/games",
         {
             method: "POST",
-            body: JSON.stringify({}),
+            body: JSON.stringify({ solo }),
         }
     );
 }

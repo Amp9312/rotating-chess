@@ -2,6 +2,8 @@ import type {
     Piece,
     Square,
     Rotation,
+    // Created by QWEN: LastMove type, used for last-move highlighting
+    LastMove,
 } from "../types";
 
 import {
@@ -14,7 +16,17 @@ import {
     logicalToPhysical,
 } from "../game/rotation";
 
-import { useLayoutEffect, useRef, useState } from "react";
+/* Created by QWEN: useMemo + KeyboardEvent type,
+ * used for keyboard navigation and screen-reader announcements */
+import {
+    useLayoutEffect,
+    useMemo,
+    useRef,
+    useState,
+} from "react";
+import type {
+    KeyboardEvent as ReactKeyboardEvent,
+} from "react";
 
 
 import "./ChessBoard.css";
@@ -23,8 +35,6 @@ interface ChessBoardProps {
     pieces: Piece[];
     selectedSquare?: Square | null;
     legalMoves?: Square[];
-    lastMoveFrom?: Square | null;
-    lastMoveTo?: Square | null;
     readOnly?: boolean;
     rotation?: Rotation;
     onSquareClick?: (
@@ -32,6 +42,13 @@ interface ChessBoardProps {
     ) => void;
     showCoordinates?: boolean;
     showRotationDebug?: boolean;
+    // Created by QWEN: the most recent move, so its from/to
+    // squares can be highlighted on the board
+    lastMove?: LastMove | null;
+    // Created by QWEN: human-readable game status (e.g.
+    // "White to move"), announced to screen readers after
+    // each move via the board's live region
+    statusText?: string | null;
     endAnimationPhase: 
     | "idle"
     | "collapsing"
@@ -47,13 +64,15 @@ export function ChessBoard({
     pieces,
     selectedSquare,
     legalMoves = [],
-    lastMoveFrom = null,
-    lastMoveTo = null,
     onSquareClick,
     rotation = 0,
     showCoordinates = false,
     showRotationDebug = false,
     readOnly = false,
+    // Created by QWEN: last-move highlighting
+    lastMove = null,
+    // Created by QWEN: screen-reader status announcements
+    statusText = null,
     endAnimationPhase,
     onVortexComplete,
     onRestoreComplete,
@@ -63,6 +82,150 @@ export function ChessBoard({
     const previousPositions = useRef<Map<string, DOMRect>>(new Map());
     const [isAnimating, setIsAnimating] = useState(false);
     const [isCollapsed, setIsCollapsed] = useState(false);
+
+    /*
+     * Created by QWEN:
+     *
+     * Keyboard navigation support.
+     *
+     * The board uses the "roving tabindex" pattern: exactly one
+     * square carries tabIndex 0 (the current keyboard-focus
+     * square) and every other square carries -1, so Tab enters
+     * and leaves the board at a single stop. Arrow keys move
+     * focus between squares in the direction they appear on
+     * screen (physical space, so navigation stays intuitive
+     * after a rotation), and Enter/Space activates the focused
+     * square exactly like a click.
+     */
+    const [focusSquare, setFocusSquare] = useState<Square>("e2");
+    const squareRefs = useRef<Map<Square, HTMLDivElement>>(new Map());
+
+    const handleBoardKeyDown = (
+        event: ReactKeyboardEvent<HTMLDivElement>
+    ) => {
+        const target = (event.target as HTMLElement).closest<HTMLElement>(
+            ".board-square"
+        );
+
+        const square = target?.dataset.square as Square | undefined;
+
+        if (!square) return;
+
+        // Enter / Space activate the focused square, like a click.
+        if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+
+            if (readOnly || isAnimating) return;
+
+            onSquareClick?.(square);
+            return;
+        }
+
+        // Arrow keys move focus in on-screen directions.
+        const deltas: Record<string, [number, number]> = {
+            ArrowUp: [0, -1],
+            ArrowDown: [0, 1],
+            ArrowLeft: [-1, 0],
+            ArrowRight: [1, 0],
+        };
+
+        const delta = deltas[event.key];
+
+        if (!delta) return;
+
+        event.preventDefault();
+
+        const fromVisual = logicalToPhysical(
+            squareToCoordinates(square),
+            rotation
+        );
+
+        const targetFile = fromVisual.fileIndex + delta[0];
+        const targetRow = fromVisual.rankIndex + delta[1];
+
+        if (
+            targetFile < 0 || targetFile > 7 ||
+            targetRow < 0 || targetRow > 7
+        ) {
+            return;
+        }
+
+        // Find the logical square occupying that physical cell.
+        for (const file of files) {
+            for (const rank of ranks) {
+                const candidate = `${file}${rank}` as Square;
+
+                const visual = logicalToPhysical(
+                    squareToCoordinates(candidate),
+                    rotation
+                );
+
+                if (
+                    visual.fileIndex === targetFile &&
+                    visual.rankIndex === targetRow
+                ) {
+                    setFocusSquare(candidate);
+                    squareRefs.current.get(candidate)?.focus();
+                    return;
+                }
+            }
+        }
+    };
+
+    /*
+     * Created by QWEN:
+     *
+     * Text announced by screen readers through the polite live
+     * region rendered below the board, whenever the selection
+     * or the last move changes.
+     */
+    const announcement = useMemo(() => {
+        if (selectedSquare) {
+            const piece = pieces.find(
+                p => p.square === selectedSquare
+            );
+
+            const moves =
+                legalMoves.length > 0
+                    ? legalMoves.join(", ")
+                    : "none";
+
+            return piece
+                ? `${piece.color} ${piece.type} selected on ${selectedSquare}. Legal moves: ${moves}.`
+                : `${selectedSquare} selected. Legal moves: ${moves}.`;
+        }
+
+        if (lastMove) {
+            const movedPiece = pieces.find(
+                p => p.square === lastMove.to
+            );
+
+            const name = movedPiece
+                ? `${movedPiece.color} ${movedPiece.type}`
+                : "Piece";
+
+            // Castling is a king move of two files.
+            const fileDistance = Math.abs(
+                lastMove.to.charCodeAt(0) -
+                lastMove.from.charCodeAt(0)
+            );
+
+            const base =
+                movedPiece?.type === "king" && fileDistance === 2
+                    ? `${name} castled ${lastMove.to.charCodeAt(0) > lastMove.from.charCodeAt(0) ? "kingside" : "queenside"}`
+                    : `${name} moved from ${lastMove.from} to ${lastMove.to}`;
+
+            return statusText ? `${base}. ${statusText}` : `${base}.`;
+        }
+
+        return statusText ?? "";
+    }, [
+        selectedSquare,
+        lastMove,
+        legalMoves,
+        pieces,
+        statusText,
+    ]);
     useLayoutEffect(() => {
         const board = boardRef.current;
         if (!board) return;
@@ -291,7 +454,12 @@ useLayoutEffect(() => {
     onRestoreComplete,
 ]);
     return (
+        <>
 <div
+    /* Created by QWEN: keyboard navigation + screen readers */
+    role="group"
+    aria-label="Chess board. Use arrow keys to move between squares and Enter or Space to select."
+    onKeyDown={handleBoardKeyDown}
     className={[
         "chess-board",
         isCollapsed ? "board-collapsed" : "",
@@ -349,15 +517,52 @@ useLayoutEffect(() => {
                         legalMoves.includes(
                             square
                         );
-                    const isLastMoveFrom =
-                        lastMoveFrom === square;
 
-                    const isLastMoveTo =
-                        lastMoveTo === square;
+                    /*
+                     * Created by QWEN:
+                     *
+                     * True when this square is the source
+                     * or destination of the most recent
+                     * move, so it can receive the
+                     * last-move highlight.
+                     */
+                    const isLastMove =
+                        lastMove !== null &&
+                        (lastMove.from === square ||
+                            lastMove.to === square);
                     return (
                         <div
                             key={square}
                             data-square={square}
+                            /* Created by QWEN: make each square a
+                             * keyboard-focusable button with an
+                             * accessible name describing the square
+                             * and any piece on it (e.g. "e4, white
+                             * pawn"), and use a roving tabindex so
+                             * Tab visits the board exactly once. */
+                            role="button"
+                            tabIndex={
+                                focusSquare === square ? 0 : -1
+                            }
+                            ref={element => {
+                                if (element) {
+                                    squareRefs.current.set(
+                                        square,
+                                        element
+                                    );
+                                } else {
+                                    squareRefs.current.delete(
+                                        square
+                                    );
+                                }
+                            }}
+                            aria-label={buildSquareLabel(
+                                square,
+                                piece,
+                                isSelected,
+                                isLegalMove,
+                                isLastMove
+                            )}
                             className={[
                                 "board-square",
 
@@ -365,19 +570,17 @@ useLayoutEffect(() => {
                                     ? "light-square"
                                     : "dark-square",
 
+                                // Created by QWEN: last-move highlight
+                                isLastMove
+                                    ? "last-move-square"
+                                    : "",
+
                                 isSelected
                                     ? "selected-square"
                                     : "",
 
                                 isLegalMove
                                     ? "legal-move-square"
-                                    : "",
-                                isLastMoveFrom
-                                    ? "last-move-from-square"
-                                    : "",
-
-                                isLastMoveTo
-                                    ? "last-move-to-square"
                                     : "",
                             ].join(" ")}
                             style={{
@@ -388,24 +591,49 @@ useLayoutEffect(() => {
                                     visual.rankIndex + 1,
                             }}
 onClick={() => {
+    /* Created by QWEN: keep the roving keyboard focus in
+     * sync with mouse/touch interaction, so a keyboard user
+     * can Tab back into the board at the last square that
+     * was used. The focus ring itself only appears for
+     * keyboard interaction (:focus-visible). */
+    setFocusSquare(square);
+    squareRefs.current.get(square)?.focus({
+        preventScroll: true,
+    });
+
     if (readOnly || isAnimating) return;
     onSquareClick?.(square);
 }}
                         >
                             {showCoordinates && (
-    <span className="square-coordinate">
+    <span
+        /* Created by QWEN: the square name is already part
+         * of the square's aria-label */
+        aria-hidden="true"
+        className="square-coordinate"
+    >
         {square}
     </span>
 )}
 
 {showRotationDebug && (
-    <span className="physical-coordinate">
+    <span
+        /* Created by QWEN: decorative debug overlay */
+        aria-hidden="true"
+        className="physical-coordinate"
+    >
         {visual.fileIndex},{visual.rankIndex}
     </span>
 )}
 
 {piece && (
-    <span className="piece">
+    <span
+        /* Created by QWEN: hide the Unicode chess glyph from
+         * screen readers (they announce glyphs inconsistently);
+         * the square's aria-label already names the piece. */
+        aria-hidden="true"
+        className="piece"
+    >
         {getPieceSymbol(piece)}
     </span>
 )}
@@ -414,7 +642,56 @@ onClick={() => {
                 })
             )}
         </div>
+
+        {/* Created by QWEN: polite live region so screen
+         * readers announce piece selection, moves, castling
+         * and check/status changes without stealing focus. */}
+        <div
+            className="visually-hidden"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+        >
+            {announcement}
+        </div>
+        </>
     );
+}
+
+/*
+ * Created by QWEN:
+ *
+ * Builds a square's accessible name, e.g.:
+ *
+ *   "e4, empty"
+ *   "e2, white pawn"
+ *   "e2, white pawn, selected"
+ *   "e3, empty, legal move"
+ *   "e2, empty, last move"
+ *
+ * This is what a screen reader reads when the square receives
+ * keyboard focus, so a user with a screen reader learns whether
+ * a piece occupies the tile and which piece it is.
+ */
+function buildSquareLabel(
+    square: Square,
+    piece: Piece | undefined,
+    isSelected: boolean,
+    isLegalMove: boolean,
+    isLastMove: boolean
+): string {
+    const parts = [
+        square,
+        piece
+            ? `${piece.color} ${piece.type}`
+            : "empty",
+    ];
+
+    if (isSelected) parts.push("selected");
+    if (isLegalMove) parts.push("legal move");
+    if (isLastMove) parts.push("last move");
+
+    return parts.join(", ");
 }
 
 /**

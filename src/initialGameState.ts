@@ -14,6 +14,11 @@ export const initialGameState: GameState = {
     drawOffer: null,
     winner: null,
     endReason: null,
+    /* Created by QWEN: move history starts empty */
+    moveHistory: [],
+
+    /* Created by QWEN: multiplayer by default */
+    solo: false,
 };
 
 initialGameState.positionHistory = [

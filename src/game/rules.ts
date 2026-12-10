@@ -2,6 +2,7 @@ import type {
     Color,
     GameState,
     GameStatus,
+    MoveRecord,
     Piece,
     Square,
     Rotation,
@@ -35,6 +36,8 @@ import {
     isInsufficientMaterial,
     isSeventyFiveMoveDraw,
 } from "./draw";
+
+import { buildMoveSan } from "./notation";
 
 export type MoveResult =
     | {
@@ -128,12 +131,23 @@ export function makeMove(
 
     /*
      * Determine whether this move is castling.
+     *
+     * Created by QWEN: only treat the destination as castling
+     * when it is among the king's legal castling moves. Without
+     * this check, an ordinary king step onto g1/c1/g8/c8 would
+     * also teleport the rook (getCastlingRookMove does not
+     * validate castling legality).
      */
     const castlingRookMove =
-        getCastlingRookMove(
+        getCastlingMoves(
             movingPiece,
-            to
-        );
+            gameState
+        ).includes(to)
+            ? getCastlingRookMove(
+                movingPiece,
+                to
+            )
+            : null;
 
     /*
      * Determine whether this move captures a piece.
@@ -273,9 +287,47 @@ export function makeMove(
             gameState.rotation
         )
     ) {
+        /*
+         * Created by QWEN:
+         *
+         * Record the move (plus any rotation it triggers)
+         * before handing off to the promotion dialog. The SAN
+         * lacks its "=Piece" and check suffixes, which
+         * promotePawn() fills in once the piece is chosen.
+         */
+        const pendingRecord: MoveRecord = {
+            kind: "move",
+            san: buildMoveSan({
+                movingPiece,
+                from,
+                to,
+                isCapture,
+                isCastling: Boolean(castlingRookMove),
+                otherPiecesReachingTarget:
+                    getPiecesReachingTarget(
+                        gameState,
+                        movingPiece,
+                        to
+                    ),
+                statusAfter: "playing",
+            }),
+            color: movingPiece.color,
+            pendingPromotion: true,
+        };
+
         return {
             type: "promotion",
-            gameState: newGameState,
+            gameState: {
+                ...newGameState,
+                moveHistory: appendRotationRecord(
+                    [
+                        ...(gameState.moveHistory ?? []),
+                        pendingRecord,
+                    ],
+                    gameState.rotation,
+                    nextRotation
+                ),
+            },
             square: to,
         };
     }
@@ -325,6 +377,31 @@ const isAutomaticDraw =
     endReason !== "checkmate" &&
     endReason !== "stalemate";
 
+/*
+ * Created by QWEN:
+ *
+ * Append this move to the move history, followed by a
+ * rotation record when the move triggered a board turn.
+ */
+const moveRecord: MoveRecord = {
+    kind: "move",
+    san: buildMoveSan({
+        movingPiece,
+        from,
+        to,
+        isCapture,
+        isCastling: Boolean(castlingRookMove),
+        otherPiecesReachingTarget:
+            getPiecesReachingTarget(
+                gameState,
+                movingPiece,
+                to
+            ),
+        statusAfter: resultingStatus,
+    }),
+    color: movingPiece.color,
+};
+
 return {
     type: "move",
     gameState: {
@@ -334,8 +411,69 @@ return {
             : resultingStatus,
         winner,
         endReason,
+        moveHistory: appendRotationRecord(
+            [
+                ...(gameState.moveHistory ?? []),
+                moveRecord,
+            ],
+            gameState.rotation,
+            nextRotation
+        ),
     },
 };
+}
+
+/*
+ * Created by QWEN:
+ *
+ * Pieces of the same type and color (other than the mover)
+ * that can legally reach the destination square. SAN uses
+ * them for disambiguation, e.g. Nbd2 vs Nfd2.
+ */
+function getPiecesReachingTarget(
+    gameState: GameState,
+    movingPiece: Piece,
+    to: Square
+): Piece[] {
+    if (
+        movingPiece.type === "pawn" ||
+        movingPiece.type === "king"
+    ) {
+        return [];
+    }
+
+    return gameState.pieces.filter(
+        piece =>
+            piece.id !== movingPiece.id &&
+            piece.color === movingPiece.color &&
+            piece.type === movingPiece.type &&
+            getLegalMoves(
+                piece,
+                gameState
+            ).includes(to)
+    );
+}
+
+/*
+ * Created by QWEN:
+ *
+ * Append the rotation record after a move when that move
+ * turned the board.
+ */
+function appendRotationRecord(
+    history: MoveRecord[],
+    previousRotation: Rotation,
+    nextRotation: Rotation
+): MoveRecord[] {
+    return nextRotation === previousRotation
+        ? history
+        : [
+            ...history,
+            {
+                kind: "rotation",
+                rotation: nextRotation,
+            },
+        ];
 }
 
 
@@ -503,11 +641,18 @@ if (targetPiece?.type === "king") {
         // Determine whether this candidate is castling.
         // --------------------------------------------------
 
+        /*
+         * Created by QWEN: gate on the legal castling moves so
+         * an ordinary king step onto a castling destination
+         * does not also move the rook.
+         */
         const castlingRookMove =
-            getCastlingRookMove(
-                piece,
-                destination
-            );
+            castlingMoves.includes(destination)
+                ? getCastlingRookMove(
+                    piece,
+                    destination
+                )
+                : null;
 
         // --------------------------------------------------
         // Create a hypothetical board representing

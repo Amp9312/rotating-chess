@@ -34,7 +34,10 @@ function isValidGameId(
 
 
 async function createGame(
-    env: Env
+    env: Env,
+    /* Created by QWEN: solo games pit the creator against
+     * the built-in computer opponent (Black). */
+    solo: boolean
 ): Promise<Response> {
 
     // Short room code for users to share.
@@ -62,6 +65,7 @@ async function createGame(
             body: JSON.stringify({
                 gameId,
                 playerToken,
+                solo,
             }),
         }
     );
@@ -137,7 +141,23 @@ export default {
                 request.method === "POST" &&
                 path === "/api/games"
             ) {
-                return createGame(env);
+                /* Created by QWEN: read the optional solo
+                 * flag from the request body. */
+                let solo = false;
+
+                try {
+                    const body = await request.json() as {
+                        solo?: boolean;
+                    };
+
+                    solo = body?.solo === true;
+                } catch {
+                    // Treat an unreadable body as a
+                    // regular two-player game.
+                    solo = false;
+                }
+
+                return createGame(env, solo);
             }
 
 

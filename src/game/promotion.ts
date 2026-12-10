@@ -81,11 +81,60 @@ export function promotePawn(
         getGameStatus(promotedGameState);
 
     /*
+     * Created by QWEN:
+     *
+     * makeMove() recorded this move before the promotion
+     * choice existed. Now that the piece is known, fill in the
+     * "=Piece" suffix (plus the check/mate suffix) on that
+     * pending history record.
+     */
+    const history = gameState.moveHistory ?? [];
+
+    let patchedHistory = history;
+
+    for (let i = history.length - 1; i >= 0; i--) {
+        const record = history[i];
+
+        if (
+            record.kind === "move" &&
+            record.pendingPromotion
+        ) {
+            const suffix =
+                resultingStatus === "checkmate"
+                    ? "#"
+                    : resultingStatus === "check"
+                        ? "+"
+                        : "";
+
+            patchedHistory = [
+                ...history.slice(0, i),
+                {
+                    ...record,
+                    san:
+                        record.san +
+                        "=" +
+                        promotionPiece.charAt(0).toUpperCase() +
+                        suffix,
+                    pendingPromotion: false,
+                },
+                ...history.slice(i + 1),
+            ];
+
+            break;
+        }
+    }
+
+    const stateWithPromotionHistory: GameState = {
+        ...promotedGameState,
+        moveHistory: patchedHistory,
+    };
+
+    /*
      * Record the completed position in history.
      */
     const stateWithHistory =
         recordPosition({
-            ...promotedGameState,
+            ...stateWithPromotionHistory,
             status: resultingStatus,
         });
 

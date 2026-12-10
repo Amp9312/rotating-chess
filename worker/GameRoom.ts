@@ -9,6 +9,9 @@ import {
     promotePawn,
 } from "../src/game/engine";
 
+/* Created by QWEN: computer opponent for solo games */
+import { chooseAiMove } from "../src/game/ai";
+
 import { initialGameState } from "../src/initialGameState";
 
 import type {
@@ -54,6 +57,8 @@ interface ConnectionAttachment {
 interface CreateRoomRequest {
     gameId: string;
     playerToken: string;
+    /* Created by QWEN: solo games vs the built-in bot */
+    solo?: boolean;
 }
 
 interface JoinRoomRequest {
@@ -195,7 +200,13 @@ private async scheduleRoomExpirationIfNeeded(): Promise<void> {
 
         const room: RoomRecord = {
             gameId: body.gameId,
-            gameState: structuredClone(initialGameState),
+            /* Created by QWEN: carry the solo flag into the
+             * game state so clients and the bot scheduler
+             * can see it. */
+            gameState: {
+                ...structuredClone(initialGameState),
+                solo: body.solo === true,
+            },
             whiteToken: body.playerToken,
             blackToken: "",
             spectatorTokens: [],
@@ -545,7 +556,111 @@ if (role === "player") {
             colorPreference: room.pendingNewGame.colorPreference,
         });
     } 
+
+    /*
+     * Created by QWEN:
+     *
+     * Self-heal for solo games. If the bot's timer was lost
+     * to an instance restart, the game would sit on Black's
+     * turn with nobody to move; picking the bot up here on
+     * every authentication makes that impossible.
+     */
+    if (room.gameState.solo) {
+        this.scheduleAiMove();
+    }
 }
+
+
+    /*
+     * Created by QWEN:
+     *
+     * Solo-game computer opponent. A short random timer makes
+     * the bot's reply feel deliberate instead of instant. The
+     * flag guards against double-scheduling within one
+     * instance; authenticate() re-checks after a restart so a
+     * lost timer can never strand the game on the bot's turn.
+     */
+    private aiMoveScheduled = false;
+
+    private scheduleAiMove(): void {
+        if (this.aiMoveScheduled) {
+            return;
+        }
+
+        this.aiMoveScheduled = true;
+
+        setTimeout(() => {
+            this.aiMoveScheduled = false;
+            void this.applyAiMove();
+        }, 500 + Math.floor(Math.random() * 500));
+    }
+
+    private async applyAiMove(): Promise<void> {
+        const room = await this.getRoom();
+
+        if (!room) {
+            return;
+        }
+
+        const gameState = room.gameState;
+
+        if (!gameState.solo) {
+            return;
+        }
+
+        if (room.pendingPromotion) {
+            return;
+        }
+
+        if (
+            gameState.status !== "playing" &&
+            gameState.status !== "check"
+        ) {
+            return;
+        }
+
+        if (gameState.turn !== "black") {
+            return;
+        }
+
+        const move = chooseAiMove(gameState);
+
+        if (!move) {
+            return;
+        }
+
+        const result = makeMove(
+            gameState,
+            move.from,
+            move.to
+        );
+
+        if (result.type === "invalid") {
+            // chooseAiMove only offers legal moves; this is
+            // a belt-and-braces guard.
+            return;
+        }
+
+        let next = result.gameState;
+
+        if (result.type === "promotion") {
+            // The bot always promotes to a queen.
+            next = promotePawn(
+                next,
+                result.square,
+                "queen"
+            );
+        }
+
+        room.gameState = next;
+
+        await this.saveRoom(room);
+
+        this.broadcast({
+            type: "game_state",
+            gameState: room.gameState,
+        });
+    }
 
 
     private async handleMove(
@@ -620,6 +735,13 @@ if (role === "player") {
             type: "game_state",
             gameState: room.gameState,
         });
+
+        /* Created by QWEN: let the computer answer in solo
+         * games. Promotion moves schedule from
+         * handlePromotion() instead. */
+        if (room.gameState.solo) {
+            this.scheduleAiMove();
+        }
     }
 
     private async handlePromotion(
@@ -664,6 +786,12 @@ if (role === "player") {
             type: "game_state",
             gameState: room.gameState,
         });
+
+        /* Created by QWEN: the bot may now move in solo games
+         * (the pending promotion blocked it until now). */
+        if (room.gameState.solo) {
+            this.scheduleAiMove();
+        }
     }
 private async handleDrawClaim(
     ws: WebSocket,
@@ -768,6 +896,14 @@ private async handleDrawOffer(
 
     if (room.gameState.drawOffer !== null) {
         this.sendError(ws, "A draw offer is already pending.");
+        return;
+    }
+
+    /* Created by QWEN: the computer opponent does not
+     * negotiate. (Clients also hide the button in solo
+     * games; this is the server-side guard.) */
+    if (room.gameState.solo) {
+        this.sendError(ws, "The computer declines draw offers.");
         return;
     }
 
@@ -978,7 +1114,12 @@ private async handleNewGameAcceptance(
     }
 
     // Initialize a fresh game in the existing room.
-    room.gameState = structuredClone(initialGameState);
+    room.gameState = {
+        ...structuredClone(initialGameState),
+        /* Created by QWEN: a solo room stays solo across
+         * rematches. */
+        solo: room.gameState.solo,
+    };
     room.pendingPromotion = null;
     room.pendingNewGame = null;
 

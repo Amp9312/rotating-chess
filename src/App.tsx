@@ -41,7 +41,45 @@ import {
     isFiftyMoveDrawClaimable,
 } from "./game/draw";
 
+/* Created by QWEN: move-history panel (PGN export + rows) */
+import {
+    buildPgn,
+    toHistoryRows,
+} from "./game/notation";
+
 import "./App.css";
+
+/* ------------------------------------------------------------------
+ * Created by QWEN
+ *
+ * Legacy clipboard fallback for contexts where
+ * navigator.clipboard is unavailable or denied (plain-http
+ * LAN play, background tabs). Used only when the Clipboard
+ * API rejects.
+ * ------------------------------------------------------------------ */
+function fallbackCopy(text: string): boolean {
+    const textarea = document.createElement("textarea");
+
+    textarea.value = text;
+    textarea.setAttribute("readonly", "");
+    textarea.style.position = "fixed";
+    textarea.style.opacity = "0";
+
+    document.body.appendChild(textarea);
+    textarea.select();
+
+    let ok = false;
+
+    try {
+        ok = document.execCommand("copy");
+    } catch {
+        ok = false;
+    }
+
+    document.body.removeChild(textarea);
+
+    return ok;
+}
 
 function App() {
     /*
@@ -85,9 +123,6 @@ function App() {
 
     const [playerColor, setPlayerColor] =
         useState<Color | null>(null);
-
-    const playerColorRef = 
-        useRef<Color | null>(null);
 
     const [playerRole, setPlayerRole] =
         useState<PlayerRole | null>(null);
@@ -156,6 +191,56 @@ const [newGameColorPreference, setNewGameColorPreference] =
         useState(false);
 
     /*
+     * Created by QWEN:
+     *
+     * The move-history panel is collapsed while the game is
+     * being played (the record is reference material, not live
+     * information) and expands automatically once the game
+     * ends, so the full record is there when it matters.
+     */
+    const [showMoveHistory, setShowMoveHistory] =
+        useState(false);
+
+    const [pgnCopyState, setPgnCopyState] =
+        useState<"idle" | "copied" | "failed">("idle");
+
+    useEffect(() => {
+        if (
+            gameState &&
+            gameState.status !== "playing"
+        ) {
+            setShowMoveHistory(true);
+        }
+    }, [gameState?.status]);
+
+    const handleCopyPgn = useCallback(async () => {
+        if (!gameState) return;
+
+        const pgn = buildPgn(gameState);
+
+        let ok = false;
+
+        try {
+            await navigator.clipboard.writeText(pgn);
+            ok = true;
+        } catch {
+            /*
+             * The Clipboard API can be unavailable or denied
+             * (non-secure contexts, background tabs, synthetic
+             * clicks). Fall back to a hidden textarea.
+             */
+            ok = fallbackCopy(pgn);
+        }
+
+        setPgnCopyState(ok ? "copied" : "failed");
+
+        window.setTimeout(
+            () => setPgnCopyState("idle"),
+            2000
+        );
+    }, [gameState]);
+
+    /*
      * --------------------------------------------------
      * Connect to a game
      * --------------------------------------------------
@@ -195,7 +280,6 @@ setNewGameColorPreference("alternate");
                     ) => {
                         setPlayerRole(role);
                         setPlayerColor(color);
-                        playerColorRef.current=color;
                         setGameState(state);
                         setConnectionStatus(
                             "connected"
@@ -226,11 +310,14 @@ setNewGameColorPreference("alternate");
                          * Only the player who owns the
                          * promotion should see the dialog.
                          */
-if (
-    color === playerColorRef.current
-) {
-    setPromotionSquare(square);
-}
+                        if (
+                            color ===
+                            session.color
+                        ) {
+                            setPromotionSquare(
+                                square
+                            );
+                        }
 
                         setSelectedSquare(null);
                     },
@@ -274,7 +361,6 @@ onNewGameStarted: (
     // The server is authoritative about the new assignment.
     setPlayerRole(role);
     setPlayerColor(color);
-    playerColorRef.current=color;
     setGameState(state);
 
     // Clear any state belonging to the previous game.
@@ -378,6 +464,29 @@ useEffect(() => {
         }
     }
 
+    /*
+     * Created by QWEN:
+     *
+     * Single player uses the same room flow as a regular
+     * game; the worker runs the computer opponent as Black.
+     */
+    async function handlePlaySinglePlayer() {
+        try {
+            setConnectionError(null);
+
+            const session =
+                await createGame(true);
+
+            connectToGame(session);
+        } catch (error) {
+            setConnectionError(
+                error instanceof Error
+                    ? error.message
+                    : "Failed to start single player game."
+            );
+        }
+    }
+
 
     /*
      * --------------------------------------------------
@@ -456,6 +565,9 @@ const canClaimDraw =
 
 const canOfferDraw =
     gameState !== null &&
+    /* Created by QWEN: no draw offers against the
+     * computer opponent. */
+    !gameState.solo &&
     playerRole === "player" &&
     playerColor !== null &&
     playerColor === gameState.turn &&
@@ -628,7 +740,6 @@ function handleLeaveGame() {
     setGameState(null);
     setGameId(null);
     setPlayerColor(null);
-    playerColorRef.current = null;
     setPlayerRole(null);
     setSelectedSquare(null);
     setPromotionSquare(null);
@@ -816,6 +927,10 @@ function handleCancelNewGame() {
 
     const canRequestNewGame =
         isGameOver &&
+        /* Created by QWEN: rematches against the computer
+         * are started from the home screen instead. */
+        gameState !== null &&
+        !gameState.solo &&
         playerRole === "player" &&
         connectionStatus === "connected" &&
         newGameRequest === null;
@@ -849,6 +964,12 @@ function handleCancelNewGame() {
 
                     <button onClick={handleCreateGame}>
                         Create Game
+                    </button>
+
+                    {/* Created by QWEN: play the built-in
+                        computer opponent */}
+                    <button onClick={handlePlaySinglePlayer}>
+                        Play Single Player
                     </button>
 
                     <button onClick={handleJoinGame}>
@@ -980,8 +1101,12 @@ function handleCancelNewGame() {
                                 rotation={gameState.rotation}
                                 selectedSquare={selectedSquare}
                                 legalMoves={legalMoves}
-                                lastMoveFrom={gameState.lastMove?.from ?? null}
-                                lastMoveTo={gameState.lastMove?.to ?? null}
+                                /* Created by QWEN: enable last-move highlighting */
+                                lastMove={gameState.lastMove}
+                                /* Created by QWEN: screen-reader
+                                 * status announcements (turn, check,
+                                 * game end) */
+                                statusText={`${gameState.turn === "white" ? "White" : "Black"} to move${gameState.status === "check" ? ", check" : gameState.status !== "playing" ? `, ${gameState.status.replace(/_/g, " ")}` : ""}.`}
                                 onSquareClick={handleSquareClick}
                                 showCoordinates={showRotationDebug}
                                 showRotationDebug={showRotationDebug}
@@ -1076,7 +1201,14 @@ function handleCancelNewGame() {
                             <section className="session-panel">
                                 <div className="session-header">
                                     <div className="game-id-text">
-                                        <span>Game ID</span>
+                                        {/* Created by QWEN:
+                                            label solo games
+                                            for what they are */}
+                                        <span>
+                                            {gameState?.solo
+                                                ? "Single player"
+                                                : "Game ID"}
+                                        </span>
                                         <strong>{gameId}</strong>
                                     </div>
 
@@ -1145,6 +1277,128 @@ function handleCancelNewGame() {
                                         <strong>{gameState.completedRounds}</strong>
                                     </span>
                                 </div>
+                            </section>
+                        )}
+
+                        {/* Created by QWEN: collapsible move
+                            history. Collapsed during play,
+                            auto-expanded once the game ends. */}
+
+                        {gameId && gameState && (
+                            <section className="move-history-panel">
+                                <div className="move-history-header">
+                                    <button
+                                        className="move-history-toggle"
+                                        aria-expanded={showMoveHistory}
+                                        onClick={() =>
+                                            setShowMoveHistory(
+                                                visible => !visible
+                                            )
+                                        }
+                                    >
+                                        <span
+                                            className="move-history-caret"
+                                            aria-hidden="true"
+                                        >
+                                            {showMoveHistory
+                                                ? "▾"
+                                                : "▸"}
+                                        </span>
+
+                                        Move history
+                                    </button>
+
+                                    {showMoveHistory && (
+                                        <button
+                                            className="move-history-copy"
+                                            onClick={handleCopyPgn}
+                                        >
+                                            {pgnCopyState === "copied"
+                                                ? "Copied!"
+                                                : pgnCopyState === "failed"
+                                                    ? "Copy failed"
+                                                    : "Copy PGN"}
+                                        </button>
+                                    )}
+                                </div>
+
+                                {showMoveHistory && (
+                                    <div className="move-history-body">
+                                        <table className="move-history-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>#</th>
+                                                    <th>White</th>
+                                                    <th>Black</th>
+                                                </tr>
+                                            </thead>
+
+                                            <tbody>
+                                                {toHistoryRows(
+                                                    gameState.moveHistory ?? [],
+                                                    gameState.turn,
+                                                    gameState.status
+                                                ).map((row, index) => {
+                                                    if (
+                                                        row.kind === "rotation"
+                                                    ) {
+                                                        return (
+                                                            <tr
+                                                                key={index}
+                                                                className="rotation-row"
+                                                            >
+                                                                <td />
+                                                                <td colSpan={2}>
+                                                                    {"⟳ board rotates to "}
+                                                                    {row.rotation}
+                                                                    {"°"}
+                                                                </td>
+                                                            </tr>
+                                                        );
+                                                    }
+
+                                                    if (
+                                                        row.kind === "pending"
+                                                    ) {
+                                                        return (
+                                                            <tr
+                                                                key={index}
+                                                                className="pending-row"
+                                                            >
+                                                                <td className="move-number">
+                                                                    {row.number}.
+                                                                </td>
+                                                                <td className={row.color === "white" ? "pending" : undefined}>
+                                                                    {row.color === "white" ? "…" : ""}
+                                                                </td>
+                                                                <td className={row.color === "black" ? "pending" : undefined}>
+                                                                    {row.color === "black" ? "…" : ""}
+                                                                </td>
+                                                            </tr>
+                                                        );
+                                                    }
+
+                                                    return (
+                                                        <tr key={index}>
+                                                            <td className="move-number">
+                                                                {row.number}.
+                                                            </td>
+                                                            <td className={row.whiteIsLastMove ? "last-move" : undefined}>
+                                                                {row.white ?? ""}
+                                                            </td>
+                                                            <td className={row.blackIsLastMove ? "last-move" : undefined}>
+                                                                {row.black ??
+                                                                    (row.blackPending
+                                                                        ? "…"
+                                                                        : "")}
+                                                            </td>
+                                                        </tr>
+                                                    );
+                                                })}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                )}
                             </section>
                         )}
 

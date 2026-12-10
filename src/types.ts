@@ -89,6 +89,37 @@ export interface LastMove {
     to: Square;
 }
 
+/* ------------------------------------------------------------------
+ * Created by QWEN
+ *
+ * One entry in the game's move history.
+ *
+ * A "move" record stores standard algebraic notation in LOGICAL
+ * square space (the logical squares never rotate, so SAN such as
+ * "Nf3" is unambiguous regardless of board orientation).
+ *
+ * A "rotation" record is inserted at the moment the board turns,
+ * so a reader can reconstruct the orientation every move was
+ * played under. This is the orientation context the notation
+ * design calls for: standard SAN plus explicit rotation markers.
+ * ------------------------------------------------------------------ */
+export type MoveRecord =
+    | {
+        kind: "move";
+        san: string;
+        color: Color;
+        /*
+         * Promotion moves are recorded before the player has
+         * chosen the replacement piece; promotePawn() later
+         * fills in the "=Q" suffix and clears this flag.
+         */
+        pendingPromotion?: boolean;
+    }
+    | {
+        kind: "rotation";
+        rotation: Rotation;
+    };
+
 export interface GameState {
     pieces: Piece[];
     turn: Color;
@@ -101,4 +132,16 @@ export interface GameState {
     drawOffer: Color | null;
     winner: Color | null;
     endReason: GameEndReason | null;
+    /*
+     * Created by QWEN: ordered log of moves and board
+     * rotations, maintained by makeMove()/promotePawn().
+     */
+    moveHistory: MoveRecord[];
+
+    /*
+     * Created by QWEN: true when the game is played against
+     * the built-in computer opponent instead of a second
+     * human. Set by the worker at room creation.
+     */
+    solo: boolean;
 }
