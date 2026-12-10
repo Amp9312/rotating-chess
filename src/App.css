@@ -729,3 +729,17 @@ main h1 {
     font-style: italic;
     font-size: 0.85rem;
 }
+
+.app-title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+}
+
+.app-logo {
+    width: clamp(28px, 5vw, 42px);
+    height: clamp(28px, 5vw, 42px);
+    object-fit: contain;
+    flex-shrink: 0;
+}

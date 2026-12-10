@@ -954,9 +954,14 @@ function handleCancelNewGame() {
 
     return (
         <main>
-            <h1>
-                Rotating Chess
-            </h1>
+            <h1 className="app-title">
+    <img
+        src="/favicon.svg"
+        alt=""
+        className="app-logo"
+    />
+    Rotating Chess
+</h1>
 
             {!gameState && !gameId && (
                 <section>
