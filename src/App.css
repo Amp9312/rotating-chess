@@ -52,17 +52,35 @@ main h1 {
     border-radius: 8px;
 }
 
+/* ------------------------------------------------------------------
+ * Created by QWEN
+ *
+ * Session header — a deterministic stack. Each row's
+ * children share the full panel width instead of floating
+ * or squeezing against each other:
+ *
+ *   row 1: "Room code" / "Single player" label
+ *   row 2: room code chip 75% + Copy 25% (the chip fills
+ *          the row in solo games, which have no code)
+ *   row 3: Offer Draw + Leave Game at 50% each; Leave
+ *          Game alone fills the row. Offer Draw only
+ *          renders on the local player's turn, so this
+ *          row's shape changes with the turn — the
+ *          full-width layout keeps both arrangements
+ *          aligned.
+ * ------------------------------------------------------------------ */
+
 .session-header {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
+    flex-direction: column;
+    gap: 10px;
 }
 
 .game-id-text {
     display: flex;
     flex-direction: column;
     gap: 4px;
+    min-width: 0;
 }
 
 .game-id-text span {
@@ -81,7 +99,6 @@ main h1 {
 .room-code-row {
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
     gap: 8px;
 }
 
@@ -94,6 +111,10 @@ main h1 {
     background: #202020;
     border: 1px solid #777;
     border-radius: 6px;
+    /* 75% of the row (minus the gap); fills it alone in
+     * solo games. */
+    flex: 3 1 0;
+    min-width: 0;
 }
 
 .room-code-copy {
@@ -106,6 +127,9 @@ main h1 {
     font-size: 0.85rem;
     font-weight: 600;
     cursor: pointer;
+    /* 25% of the row, opposite the chip's 75%. */
+    flex: 1 1 0;
+    min-width: 0;
 }
 
 .room-code-copy:hover {
@@ -129,6 +153,10 @@ main h1 {
     background: #444;
     color: white;
     cursor: pointer;
+    white-space: nowrap;
+    /* 50% each when Offer Draw shares the row; Leave Game
+     * alone stretches to the full width. */
+    flex: 1 1 0;
 }
 
 .session-actions button:hover {
@@ -528,12 +556,62 @@ main h1 {
         padding: 12px;
     }
 
+    /* ----------------------------------------------------------------
+     * Created by QWEN:
+     *
+     * Compact mobile header. The label moves above the
+     * code field, left-aligned (the scaffold centers
+     * inherited text). The field, Copy, and Leave Game
+     * share one row; Offer Draw — which only renders on
+     * the local player's turn — takes its own full-width
+     * row below. display:contents flattens the two
+     * wrappers so their children become grid items of
+     * the header itself.
+     * ---------------------------------------------------------------- */
+
     .session-header {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
         gap: 8px;
     }
 
+    .game-id-text,
     .session-actions {
-        gap: 6px;
+        display: contents;
+    }
+
+    .game-id-text > span {
+        grid-row: 1;
+        grid-column: 1 / -1;
+        text-align: left;
+    }
+
+    .room-code-row {
+        grid-row: 2;
+        grid-column: 1;
+    }
+
+    .leave-game-button {
+        grid-row: 2;
+        grid-column: 2;
+    }
+
+    .offer-draw-button {
+        grid-row: 3;
+        grid-column: 1 / -1;
+    }
+
+    /* The chip takes whatever the row leaves over and
+     * Copy stays content-sized (the desktop 75/25 split
+     * would crowd both at phone widths). */
+
+    .room-code-chip {
+        flex: 1 1 0;
+    }
+
+    .room-code-copy {
+        flex: 0 0 auto;
     }
 
     .session-actions button {
