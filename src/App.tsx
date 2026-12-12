@@ -1057,35 +1057,57 @@ function handleCancelNewGame() {
 
             {!gameState && !gameId && !showReplay &&
              !showSoloPicker && (
-                <section>
-                    <p>No game connected.</p>
+                /* Created by QWEN: home menu. The two large
+                 * solid buttons are the actions that need
+                 * another player (create/join a match); the
+                 * two smaller outlined pills are the functions
+                 * that work solo (single player, replay).
+                 * The shapes carry the distinction. */
+                <section className="home-menu">
+                    <p className="home-status">
+                        No game connected.
+                    </p>
 
-                    <button onClick={handleCreateGame}>
-                        Create Game
-                    </button>
+                    <div className="home-group">
+                        <button
+                            className="home-primary-button"
+                            onClick={handleCreateGame}
+                        >
+                            Create Game
+                        </button>
 
-                    {/* Created by QWEN: play the built-in
-                        computer opponents — opens the setup
-                        panel (color + character) */}
-                    <button
-                        onClick={() =>
-                            setShowSoloPicker(true)
-                        }
-                    >
-                        Play Single Player
-                    </button>
+                        <button
+                            className="home-primary-button"
+                            onClick={handleJoinGame}
+                        >
+                            Join Game
+                        </button>
+                    </div>
 
-                    <button onClick={handleJoinGame}>
-                        Join Game
-                    </button>
+                    <div className="home-group home-group-solo">
+                        {/* Created by QWEN: play the built-in
+                            computer opponents — opens the
+                            setup panel (color + character) */}
+                        <button
+                            className="home-solo-button"
+                            onClick={() =>
+                                setShowSoloPicker(true)
+                            }
+                        >
+                            Play Single Player
+                        </button>
 
-                    {/* Created by QWEN: step through past
-                        games from a PGN */}
-                    <button
-                        onClick={() => setShowReplay(true)}
-                    >
-                        Watch Replay
-                    </button>
+                        {/* Created by QWEN: step through past
+                            games from a PGN */}
+                        <button
+                            className="home-solo-button"
+                            onClick={() =>
+                                setShowReplay(true)
+                            }
+                        >
+                            Watch Replay
+                        </button>
+                    </div>
                 </section>
             )}
 
