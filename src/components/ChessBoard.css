@@ -40,6 +40,36 @@
     line-height: 1;
     cursor: grab;
 }
+
+/* ------------------------------------------------------------------
+ * Created by QWEN
+ *
+ * Piece colors — WCAG 2.1 AA (SC 1.4.3 / 1.4.11).
+ *
+ * Pieces inherited the page's white text color, which
+ * measured 1.37:1 on the light squares. Both sides now
+ * render the SOLID glyph set (see getPieceSymbol) and are
+ * colored explicitly:
+ *
+ *   white: #fff fill with a #111 outline — the solid body
+ *     stays white while the outline measures 13.76:1 vs
+ *     the light square and 5.99:1 vs the dark one, so the
+ *     glyph stays crisp on both (the classic look of white
+ *     pieces in a physical set)
+ *   black: #111 fill, no outline needed — same 13.76:1 /
+ *     5.99:1 pair
+ *
+ * The session panel's turn-piece chips render their own
+ * glyphs and carry no .piece class, so they are unaffected.
+ * ------------------------------------------------------------------ */
+.piece-white {
+    color: #fff;
+    -webkit-text-stroke: 0.03em #111;
+}
+
+.piece-black {
+    color: #111;
+}
 /* ------------------------------------------------------------------
  * Created by QWEN
  *
@@ -138,6 +168,18 @@
     border: 0;
 }
 
+/* ------------------------------------------------------------------
+ * Created by QWEN
+ *
+ * Square coordinates are developer/debug overlays: they only
+ * render while the "Show rotation debug" toggle is on, and
+ * they are aria-hidden, so they are not part of the AA
+ * contract. Deliberately left low-contrast: 4.5:1 is not
+ * reachable on the dark squares for small text — pure white
+ * (the best possible) caps at 3.15:1 against #b58863 — so
+ * any compliant color would need per-square logic that is
+ * not worth it for a debug readout.
+ * ------------------------------------------------------------------ */
 .square-coordinate {
     position: absolute;
     top: 4px;

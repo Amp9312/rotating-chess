@@ -70,7 +70,11 @@ h1,
 h2 {
   font-family: var(--heading);
   font-weight: 500;
-  color: var(--text-h);
+  /* No color here on purpose: the app paints its own dark
+   * theme (body #202020, white text), so headings inherit
+   * the white. The scaffold's var(--text-h) followed the OS
+   * theme instead — near-black #08060d on a light-mode
+   * phone measured 1.24:1 against the dark background. */
 }
 
 h1 {

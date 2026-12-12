@@ -16,6 +16,18 @@ body {
     color: white;
 }
 
+/* ------------------------------------------------------------------
+ * Created by QWEN
+ *
+ * WCAG 2.1 AA pass (v3.5): borders on interactive controls
+ * (buttons, inputs, selects, the kofi link) are #888 —
+ * 4.60:1 on the #202020 page and 3.56:1 on #333 panels
+ * (SC 1.4.11 wants 3:1; the old #555/#666/#777 measured
+ * 1.69–2.84:1). Panel and list CONTAINER borders stay
+ * #555 — containers are not controls, so 1.4.11 does not
+ * require them to meet the ratio.
+ * ------------------------------------------------------------------ */
+
 main {
     min-height: 100vh;
     display: flex;
@@ -88,7 +100,7 @@ main h1 {
     padding: 5px 12px;
     background: #444;
     color: white;
-    border: 1px solid #777;
+    border: 1px solid #888;
     border-radius: 6px;
     font: inherit;
     font-size: 0.85rem;
@@ -112,7 +124,7 @@ main h1 {
 
 .session-actions button {
     padding: 8px 12px;
-    border: 1px solid #777;
+    border: 1px solid #888;
     border-radius: 5px;
     background: #444;
     color: white;
@@ -123,8 +135,11 @@ main h1 {
     background: #555;
 }
 
+/* Created by QWEN: keeps the red "leave" identity while
+ * meeting the 3:1 control-border ratio on #333 (3.45:1;
+ * the old #855 measured 2.09:1). */
 .leave-game-button {
-    border-color: #855;
+    border-color: #b87373;
 }
 
 .session-meta {
@@ -564,15 +579,34 @@ main h1 {
         flex-wrap: wrap;
     }
 }
+/* ------------------------------------------------------------------
+ * Created by QWEN
+ *
+ * Rematch panel — restyled from the Vite scaffold's
+ * template vars (var(--social-bg) translucent background,
+ * var(--accent) purple buttons, var(--text-h) text) to the
+ * app's own dark panel conventions used by the join panel,
+ * solo picker, and replay viewer. The scaffold vars
+ * followed the OS theme and failed AA on a light-mode
+ * phone: white <p> text measured 3.47:1 on the composited
+ * gray panel, the purple primary button 4.39:1 (light) /
+ * 2.64:1 (dark), and the purple focus ring 1.23:1.
+ * Everything here now passes: #333 panel, white text
+ * (12.63:1), #aaa labels (5.44:1), #444 primary button
+ * (9.74:1, same as the home-menu buttons), #ddd outlined
+ * secondary, #888 borders and focus rings (3.56:1).
+ * ------------------------------------------------------------------ */
+
 .rematch-panel {
+    width: min(560px, 100%);
+    margin: 0 auto;
     display: flex;
     flex-direction: column;
     gap: 12px;
-    padding: 20px;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    background: var(--social-bg);
-    text-align: left;
+    padding: 14px 18px;
+    border: 1px solid #555;
+    border-radius: 8px;
+    background: #333;
 }
 
 .rematch-panel h2 {
@@ -580,22 +614,23 @@ main h1 {
 }
 
 .rematch-panel p {
+    margin: 0;
     line-height: 1.4;
 }
 
 .rematch-panel label {
     font-size: 0.9rem;
     font-weight: 600;
-    color: var(--text-h);
+    color: #aaa;
 }
 
 .rematch-panel select {
     width: 100%;
     padding: 10px 12px;
-    border: 1px solid var(--border);
+    border: 1px solid #888;
     border-radius: 6px;
-    background: var(--bg);
-    color: var(--text-h);
+    background: #202020;
+    color: white;
     font: inherit;
     font-size: 0.95rem;
 }
@@ -609,7 +644,7 @@ main h1 {
 .rematch-primary-button,
 .rematch-secondary-button {
     padding: 10px 16px;
-    border: 1px solid var(--border);
+    border: 1px solid #888;
     border-radius: 6px;
     font: inherit;
     font-size: 0.95rem;
@@ -618,25 +653,27 @@ main h1 {
 }
 
 .rematch-primary-button {
-    background: var(--accent);
+    background: #444;
     color: white;
-    border-color: var(--accent);
 }
 
 .rematch-secondary-button {
-    background: var(--bg);
-    color: var(--text-h);
+    background: transparent;
+    color: #ddd;
 }
 
-.rematch-primary-button:hover,
+.rematch-primary-button:hover {
+    filter: brightness(1.15);
+}
+
 .rematch-secondary-button:hover {
-    filter: brightness(0.95);
+    background: #2c2c2c;
 }
 
 .rematch-primary-button:focus-visible,
 .rematch-secondary-button:focus-visible,
 .rematch-panel select:focus-visible {
-    outline: 3px solid var(--accent-border);
+    outline: 3px solid #888;
     outline-offset: 2px;
 }
 
@@ -690,7 +727,7 @@ main h1 {
 
 .move-history-copy {
     padding: 6px 10px;
-    border: 1px solid #777;
+    border: 1px solid #888;
     border-radius: 5px;
     background: #444;
     color: white;
@@ -823,7 +860,7 @@ main h1 {
     padding: 10px;
     background: #202020;
     color: white;
-    border: 1px solid #555;
+    border: 1px solid #888;
     border-radius: 6px;
     font-family: monospace;
     font-size: 0.9rem;
@@ -839,7 +876,7 @@ main h1 {
     padding: 10px 16px;
     background: #444;
     color: white;
-    border: 1px solid #666;
+    border: 1px solid #888;
     border-radius: 6px;
     font: inherit;
     font-size: 0.95rem;
@@ -945,7 +982,11 @@ main h1 {
 .replay-toggle input[type="checkbox"] {
     width: 16px;
     height: 16px;
-    accent-color: #1e3a8a;
+    /* Created by QWEN: brighter accent so the checked fill
+     * reads against the dark page (4.43:1 vs the 3:1 SC
+     * 1.4.11 minimum; #1e3a8a measured 1.57:1). The white
+     * checkmark inside stays at 10.36:1. */
+    accent-color: #3b82f6;
     cursor: pointer;
 }
 
@@ -997,7 +1038,7 @@ main h1 {
     padding: 8px 10px;
     background: #202020;
     color: white;
-    border: 1px solid #555;
+    border: 1px solid #888;
     border-radius: 6px;
     font: inherit;
     font-size: 0.95rem;
@@ -1022,7 +1063,7 @@ main h1 {
     padding: 10px 14px;
     background: #202020;
     color: white;
-    border: 1px solid #555;
+    border: 1px solid #888;
     border-radius: 8px;
     font: inherit;
     cursor: pointer;
@@ -1073,7 +1114,7 @@ main h1 {
     padding: 10px 16px;
     background: #444;
     color: white;
-    border: 1px solid #666;
+    border: 1px solid #888;
     border-radius: 6px;
     font: inherit;
     font-size: 0.95rem;
@@ -1189,7 +1230,7 @@ main h1 {
     padding: 16px 20px;
     background: #444;
     color: white;
-    border: 1px solid #666;
+    border: 1px solid #888;
     border-radius: 10px;
     font: inherit;
     font-size: 1.15rem;
@@ -1292,7 +1333,7 @@ main h1 {
     padding: 12px 14px;
     background: #202020;
     color: white;
-    border: 1px solid #777;
+    border: 1px solid #888;
     border-radius: 6px;
     font-family: ui-monospace, "Cascadia Mono", Menlo,
         Consolas, monospace;
@@ -1457,7 +1498,7 @@ main h1 {
     padding: 10px 16px;
     background: #2a2a2a;
     color: #9ecbff;
-    border: 1px solid #555;
+    border: 1px solid #888;
     border-radius: 999px;
     font-size: 0.9rem;
     text-align: center;
@@ -1476,7 +1517,7 @@ main h1 {
     padding: 10px 16px;
     background: #444;
     color: white;
-    border: 1px solid #666;
+    border: 1px solid #888;
     border-radius: 6px;
     font: inherit;
     font-size: 0.95rem;

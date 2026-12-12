@@ -192,3 +192,46 @@ implemented rather than parked:
     Back. The invite-link idea (`?game=CODE`) was considered
     and deferred; spoken-alphabet codes were rejected as
     unnecessary backend churn.
+- **Accessibility audit (2026-12-12, v3.5):** full WCAG
+  2.1 AA contrast pass over every color pair in the app
+  (index.css, App.css, ChessBoard.css, board rendering).
+  Root cause of the "black title on mobile" bug: the Vite
+  scaffold's index.css styled `h1`/`h2` with `var(--text-h)`,
+  which is near-black (#08060d) under a light-mode OS —
+  1.24:1 on the app's dark #202020 background. The app is
+  dark in every theme; only the headings followed the OS.
+  Fixes, all measured after the change:
+  - headings inherit the app's white again (scaffold color
+    rule removed): 16.29:1 on the page, 12.63:1 on panels;
+  - rematch panel restyled from the scaffold's translucent
+    `--social-bg`/`--accent` vars (a light-mode OS turned it
+    into a gray slab: white text 3.47:1, purple primary
+    button 4.39:1 light / 2.64:1 dark, purple focus ring
+    1.23:1) to the app's panel conventions — #333 background,
+    white text, #aaa labels, #444 solid primary + outlined
+    secondary, #888 focus rings and select border;
+  - pieces: both sides render the solid Unicode glyph set
+    (shape codepoints are color-agnostic) — white = #fff
+    fill + #111 text-stroke outline (the classic white-
+    piece look), black = #111 fill; they previously
+    inherited white, and the hollow white glyphs the AA
+    stroke was applied to measured 1.37:1 on light squares.
+    Outline/fill measures 13.76:1 vs light squares,
+    5.99:1 vs dark ones;
+  - interactive control borders standardized at #888 (4.60:1
+    on the page, 3.56:1 on panels; the old #555/#666/#777
+    ranged 1.69–2.84:1 vs the 3:1 SC 1.4.11 minimum). Leave
+    Game keeps its red identity at #b87373 (3.45:1). Panel
+    and list container borders stay #555 — containers are
+    not controls;
+  - rotation-toggle checkbox accent #1e3a8a → #3b82f6
+    (checked fill 1.57:1 → 4.43:1);
+  - board square coordinates (debug-only overlays,
+    aria-hidden) left as-is and documented in
+    ChessBoard.css: 4.5:1 is unreachable on the dark squares
+    (pure white caps at 3.15:1 against #b58863).
+  Everything else passed and was left alone: secondary grays
+  #999–#ddd (4.6–12:1), error reds (7.4:1), rotation blues
+  (7.3–9.6:1), connection dots (3.7–6.8:1), placeholder
+  (4.60:1), and the four documented board highlights
+  (3.03–13.76:1).

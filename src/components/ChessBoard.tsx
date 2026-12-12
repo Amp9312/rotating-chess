@@ -666,7 +666,11 @@ onClick={() => {
          * screen readers (they announce glyphs inconsistently);
          * the square's aria-label already names the piece. */
         aria-hidden="true"
-        className="piece"
+        /* Created by QWEN: the side class drives the
+         * AA-compliant piece colors (see ChessBoard.css);
+         * the glyph itself stays hidden from screen
+         * readers. */
+        className={`piece piece-${piece.color}`}
     >
         {getPieceSymbol(piece)}
     </span>
@@ -736,29 +740,24 @@ function getPieceSymbol(
     piece: Piece
 ): string {
 
+    /* Created by QWEN: both sides now use the SOLID glyph
+     * set (♚♛♜♝♞♟). Unicode chess codepoints choose the
+     * shape only — color comes from the .piece-white /
+     * .piece-black classes — so white pieces render as a
+     * filled white body with a dark edge, like a real
+     * chess set. The old hollow white glyphs (♔♕♖♗♘♙)
+     * were thin outlines that the AA contrast stroke
+     * visually swallowed. */
     const symbols = {
-        white: {
-            king: "♔",
-            queen: "♕",
-            rook: "♖",
-            bishop: "♗",
-            knight: "♘",
-            pawn: "♙",
-        },
-
-        black: {
-            king: "♚",
-            queen: "♛",
-            rook: "♜",
-            bishop: "♝",
-            knight: "♞",
-            pawn: "♟",
-        },
+        king: "♚",
+        queen: "♛",
+        rook: "♜",
+        bishop: "♝",
+        knight: "♞",
+        pawn: "♟",
     };
 
-    return symbols[
-        piece.color
-    ][piece.type];
+    return symbols[piece.type];
 }
 
 export default ChessBoard;
