@@ -19,6 +19,11 @@ export const initialGameState: GameState = {
 
     /* Created by QWEN: multiplayer by default */
     solo: false,
+
+    /* Created by QWEN: no computer opponent until solo is
+     * turned on; the worker sets both at room creation. */
+    botId: null,
+    botColor: null,
 };
 
 initialGameState.positionHistory = [

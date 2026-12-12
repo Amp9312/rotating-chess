@@ -911,3 +911,174 @@ main h1 {
     font-size: 0.8rem;
     color: #999;
 }
+
+/* ------------------------------------------------------------------
+ * Created by QWEN:
+ *
+ * Single-player setup panel: color dropdown, opponent avatar
+ * grid, gated Start button. Styled like the other dark panels
+ * on this page (replay viewer pattern).
+ * ------------------------------------------------------------------ */
+
+.solo-picker {
+    width: min(620px, 100%);
+    margin: 0 auto;
+    padding: 14px 18px;
+    background: #333;
+    border: 1px solid #555;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.solo-picker h2 {
+    margin: 0;
+}
+
+.solo-picker p {
+    margin: 0;
+}
+
+.solo-picker-color {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.solo-picker-color label {
+    font-size: 0.9rem;
+    color: #aaa;
+}
+
+.solo-picker-color select {
+    padding: 8px 10px;
+    background: #202020;
+    color: white;
+    border: 1px solid #555;
+    border-radius: 6px;
+    font: inherit;
+    font-size: 0.95rem;
+}
+
+.solo-picker-color select:focus-visible {
+    outline: 3px solid #888;
+    outline-offset: 2px;
+}
+
+.solo-picker-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.solo-avatar {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 10px 14px;
+    background: #202020;
+    color: white;
+    border: 1px solid #555;
+    border-radius: 8px;
+    font: inherit;
+    cursor: pointer;
+}
+
+.solo-avatar:hover {
+    filter: brightness(1.2);
+}
+
+.solo-avatar:focus-visible {
+    outline: 3px solid #888;
+    outline-offset: 2px;
+}
+
+.solo-avatar-selected {
+    border: 2px solid #b9c6f2;
+    background: #262a38;
+}
+
+.solo-avatar-portrait {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+}
+
+.solo-avatar-name {
+    font-weight: 600;
+    font-size: 0.95rem;
+}
+
+.solo-avatar-elo {
+    color: #aaa;
+    font-size: 0.8rem;
+}
+
+.solo-picker-status {
+    color: #bbb;
+    font-size: 0.9rem;
+}
+
+.solo-picker-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.solo-picker-actions button {
+    padding: 10px 16px;
+    background: #444;
+    color: white;
+    border: 1px solid #666;
+    border-radius: 6px;
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.solo-picker-actions button:hover {
+    filter: brightness(1.15);
+}
+
+.solo-picker-actions button:focus-visible {
+    outline: 3px solid #888;
+    outline-offset: 2px;
+}
+
+.solo-picker-actions button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/*
+ * Created by QWEN: the computer opponent card in the
+ * in-game sidebar during solo games.
+ */
+.solo-opponent {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 12px;
+    color: #bbb;
+    font-size: 0.9rem;
+}
+
+.solo-opponent-portrait {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+}
+
+.solo-opponent-name {
+    color: white;
+    font-weight: 600;
+}
+
+.solo-opponent-color {
+    color: #aaa;
+    font-size: 0.8rem;
+}

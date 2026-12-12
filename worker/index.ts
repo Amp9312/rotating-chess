@@ -2,6 +2,14 @@ import { GameRoom } from "./GameRoom";
 
 export { GameRoom };
 
+/* Created by QWEN: computer-opponent roster (pure data,
+ * shared with the client). */
+import { isBotId } from "../src/game/characters";
+
+import type { BotId } from "../src/game/characters";
+
+import type { Color } from "../src/types";
+
 
 
 function jsonResponse(
@@ -36,8 +44,13 @@ function isValidGameId(
 async function createGame(
     env: Env,
     /* Created by QWEN: solo games pit the creator against
-     * the built-in computer opponent (Black). */
-    solo: boolean
+     * the built-in computer opponent. */
+    solo: boolean,
+    /* Created by QWEN: which character the creator plays
+     * against, and which color the creator takes. Only
+     * meaningful when solo. */
+    botId?: BotId,
+    playerColor?: Color
 ): Promise<Response> {
 
     // Short room code for users to share.
@@ -66,6 +79,8 @@ async function createGame(
                 gameId,
                 playerToken,
                 solo,
+                botId,
+                playerColor,
             }),
         }
     );
@@ -142,22 +157,72 @@ export default {
                 path === "/api/games"
             ) {
                 /* Created by QWEN: read the optional solo
-                 * flag from the request body. */
+                 * flag from the request body, plus the
+                 * single-player extras (which computer
+                 * character, and which color the creator
+                 * takes). */
                 let solo = false;
+                let botId: BotId | undefined;
+                let playerColor: Color | undefined;
 
                 try {
                     const body = await request.json() as {
                         solo?: boolean;
+                        botId?: unknown;
+                        playerColor?: unknown;
                     };
 
                     solo = body?.solo === true;
+
+                    /* Validate the extras whenever present,
+                     * even for non-solo games, so a
+                     * malformed request is rejected rather
+                     * than silently ignored. */
+                    if (body?.botId !== undefined) {
+                        if (!isBotId(body.botId)) {
+                            return jsonResponse(
+                                {
+                                    error:
+                                        "Unknown opponent.",
+                                },
+                                400
+                            );
+                        }
+
+                        botId = body.botId;
+                    }
+
+                    if (
+                        body?.playerColor !== undefined
+                    ) {
+                        if (
+                            body.playerColor !==
+                                "white" &&
+                            body.playerColor !== "black"
+                        ) {
+                            return jsonResponse(
+                                {
+                                    error:
+                                        "Invalid color.",
+                                },
+                                400
+                            );
+                        }
+
+                        playerColor = body.playerColor;
+                    }
                 } catch {
                     // Treat an unreadable body as a
                     // regular two-player game.
                     solo = false;
                 }
 
-                return createGame(env, solo);
+                return createGame(
+                    env,
+                    solo,
+                    botId,
+                    playerColor
+                );
             }
 
 

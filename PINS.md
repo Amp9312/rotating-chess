@@ -46,7 +46,10 @@ implemented rather than parked:
 - **Board flip scope:** the flip applies to the player seated as
   Black. Spectators and the PGN replay view keep the standard
   White-at-the-bottom perspective (no player color to orient around).
-  Single-player games are unaffected (the human is always White).
+  Single-player games were unaffected at the time (the human was
+  always White) — **amended 2026-12-11:** the solo picker now lets
+  the human choose Black, and the flip follows the seated color
+  there too, exactly as in ranked play.
 - **Replay scope (amended 2026-12-11):** reachable from the home
   screen only; supports the app's own PGN export (rotation comments
   validated, variations and `[FEN]` tags rejected since the engine
@@ -69,3 +72,29 @@ implemented rather than parked:
     board turns 90°, pawn geometry follows the *physical* board, so
     ordinary moves like "dxc6" may be illegal there — use the toggle.
     The app's own exports always replay exactly, rotations included.
+- **Solo opponents are characters with flavor ELOs (2026-12-11):**
+  the single-player picker offers a roster (`src/game/characters.ts`)
+  — Neo (≈300, the original goldfish model, byte-for-byte the old
+  behavior) and Joey (≈600, "trained by his grandfather"). The ELO
+  numbers are flavor labels for hand-tuned strength profiles in
+  `src/game/ai.ts`, not engine ratings; no rating math anywhere.
+  - **Joey's model:** 7% blunder rate (vs Neo's 18%), ±35cp noise
+    (vs ±70), a one-move hang check (a move landing on a square
+    attacked by a *cheaper* enemy piece is penalized by the full
+    piece value), and opening principles for the first six moves
+    per side (knights/bishops off the back rank, early castling —
+    all on logical squares, so color- and rotation-safe).
+  - **Color choice:** the human picks White or Black in the picker;
+    the bot takes the other side and opens the game itself when it
+    is White (timer scheduled at room creation; the authenticate
+    self-heal covers lost timers). A bot seat holds no session
+    token — a real UUID can never match the empty bot token.
+  - **Seat-theft fix:** joining a solo room used to hand the second
+    session the empty Black seat, letting an outsider hijack the
+    bot's game. Solo joiners are now spectators, always.
+  - **Portraits:** placeholder SVGs ship at `public/portraits/`
+    (see its README). When the asprite art lands, drop files at the
+    same paths or update each character's `portraitUrl` — one field
+    per character, nothing else to touch.
+  - **Taglines** (the dispositions) live as tooltips on the picker
+    avatars and the in-game opponent card; no other UI real estate.

@@ -1,3 +1,9 @@
+/*
+ * Created by QWEN: computer-opponent identities for solo
+ * games (pure data, no DOM — safe for the Worker build).
+ */
+import type { BotId } from "./game/characters";
+
 /**
  * The two possible chess colors.
  *
@@ -144,4 +150,14 @@ export interface GameState {
      * human. Set by the worker at room creation.
      */
     solo: boolean;
+
+    /*
+     * Created by QWEN: which computer character plays a solo
+     * game, and which color it plays. Optional so solo rooms
+     * persisted before characters existed remain valid; a
+     * missing botId/botColor means the original bot (Neo)
+     * as Black.
+     */
+    botId?: BotId | null;
+    botColor?: Color | null;
 }

@@ -11,6 +11,14 @@ import PromotionDialog from "./components/PromotionDialog";
 /* Created by QWEN: PGN replay viewer */
 import { ReplayViewer } from "./components/ReplayViewer";
 
+/* Created by QWEN: single-player setup panel */
+import { SoloPicker } from "./components/SoloPicker";
+
+/* Created by QWEN: computer-opponent roster */
+import { getBotCharacter } from "./game/characters";
+
+import type { BotId } from "./game/characters";
+
 import {
     getLegalMoves,
 } from "./game/rules";
@@ -187,6 +195,11 @@ const [newGameColorPreference, setNewGameColorPreference] =
     /* Created by QWEN: PGN replay mode, reachable from the
      * home screen. */
     const [showReplay, setShowReplay] = useState(false);
+
+    /* Created by QWEN: single-player setup panel, reachable
+     * from the home screen. */
+    const [showSoloPicker, setShowSoloPicker] =
+        useState(false);
 
     /*
      * Store the GameConnection outside React state.
@@ -536,15 +549,25 @@ useEffect(() => {
     /*
      * Created by QWEN:
      *
-     * Single player uses the same room flow as a regular
-     * game; the worker runs the computer opponent as Black.
+     * Single player opens the setup panel; starting a game
+     * from there creates a room against the chosen
+     * character, with the human on the chosen color and the
+     * bot on the other.
      */
-    async function handlePlaySinglePlayer() {
+    async function handlePlayCharacter(
+        botId: BotId,
+        color: Color
+    ) {
         try {
             setConnectionError(null);
 
             const session =
-                await createGame(true);
+                await createGame(true, {
+                    botId,
+                    playerColor: color,
+                });
+
+            setShowSoloPicker(false);
 
             connectToGame(session);
         } catch (error) {
@@ -1032,7 +1055,8 @@ function handleCancelNewGame() {
     Rotating Chess
 </h1>
 
-            {!gameState && !gameId && !showReplay && (
+            {!gameState && !gameId && !showReplay &&
+             !showSoloPicker && (
                 <section>
                     <p>No game connected.</p>
 
@@ -1041,8 +1065,13 @@ function handleCancelNewGame() {
                     </button>
 
                     {/* Created by QWEN: play the built-in
-                        computer opponent */}
-                    <button onClick={handlePlaySinglePlayer}>
+                        computer opponents — opens the setup
+                        panel (color + character) */}
+                    <button
+                        onClick={() =>
+                            setShowSoloPicker(true)
+                        }
+                    >
                         Play Single Player
                     </button>
 
@@ -1058,6 +1087,16 @@ function handleCancelNewGame() {
                         Watch Replay
                     </button>
                 </section>
+            )}
+
+            {/* Created by QWEN: single-player setup panel.
+                Only reachable from the home screen, like the
+                replay viewer. */}
+            {showSoloPicker && !gameState && !gameId && (
+                <SoloPicker
+                    onStart={handlePlayCharacter}
+                    onExit={() => setShowSoloPicker(false)}
+                />
             )}
 
             {/* Created by QWEN: PGN replay mode. Only
@@ -1368,6 +1407,50 @@ function handleCancelNewGame() {
                                         Playing as: <strong>{playerColor}</strong>
                                     </div>
                                 )}
+
+                                {/* Created by QWEN: the
+                                    computer opponent card —
+                                    portrait, name, flavor
+                                    ELO, and its side. Solo
+                                    rooms from before
+                                    characters existed have
+                                    no botId and show a plain
+                                    label. */}
+                                {gameState?.solo && gameState?.botId && (() => {
+                                    const bot =
+                                        getBotCharacter(gameState.botId);
+
+                                    if (!bot) {
+                                        return null;
+                                    }
+
+                                    const botColor =
+                                        gameState.botColor ?? "black";
+
+                                    return (
+                                        <div
+                                            className="solo-opponent"
+                                            title={bot.tagline}
+                                        >
+                                            <img
+                                                src={bot.portraitUrl}
+                                                alt=""
+                                                className="solo-opponent-portrait"
+                                            />
+
+                                            <span className="solo-opponent-name">
+                                                {bot.name} (≈{bot.elo})
+                                            </span>
+
+                                            <span className="solo-opponent-color">
+                                                plays{" "}
+                                                {botColor === "white"
+                                                    ? "White"
+                                                    : "Black"}
+                                            </span>
+                                        </div>
+                                    );
+                                })()}
 
                                 <div className="game-info">
                                     <span>

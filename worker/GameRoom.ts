@@ -12,6 +12,12 @@ import {
 /* Created by QWEN: computer opponent for solo games */
 import { chooseAiMove } from "../src/game/ai";
 
+/* Created by QWEN: computer-opponent roster — which
+ * character plays, and on which color. */
+import { isBotId } from "../src/game/characters";
+
+import type { BotId } from "../src/game/characters";
+
 import { initialGameState } from "../src/initialGameState";
 
 import type {
@@ -59,6 +65,11 @@ interface CreateRoomRequest {
     playerToken: string;
     /* Created by QWEN: solo games vs the built-in bot */
     solo?: boolean;
+    /* Created by QWEN: which character the solo creator
+     * plays against, and which color the creator takes.
+     * The bot plays the other color. */
+    botId?: string;
+    playerColor?: string;
 }
 
 interface JoinRoomRequest {
@@ -198,17 +209,67 @@ private async scheduleRoomExpirationIfNeeded(): Promise<void> {
             );
         }
 
+        /* Created by QWEN:
+         *
+         * Solo games: validate the requested character and
+         * work out the seats. The human's color choice
+         * decides who holds which token — the bot takes the
+         * other color, and a bot seat holds no session
+         * token (an empty string never matches a real
+         * session's UUID). Defaults match the old behavior:
+         * first character, creator as White.
+         */
+        const solo = body.solo === true;
+
+        if (
+            solo &&
+            body.botId !== undefined &&
+            !isBotId(body.botId)
+        ) {
+            return Response.json(
+                { error: "Unknown opponent." },
+                { status: 400 }
+            );
+        }
+
+        const botId: BotId | null =
+            solo && isBotId(body.botId)
+                ? body.botId
+                : null;
+
+        /* Created by QWEN: the color choice only exists in
+         * solo games; a non-solo request carrying the
+         * extras is ignored (the creator is always White
+         * there, as before). */
+        const humanColor: Color =
+            solo && body.playerColor === "black"
+                ? "black"
+                : "white";
+
+        const botColor: Color =
+            humanColor === "white" ? "black" : "white";
+
+        const creatorIsBlack =
+            solo && humanColor === "black";
+
         const room: RoomRecord = {
             gameId: body.gameId,
             /* Created by QWEN: carry the solo flag into the
              * game state so clients and the bot scheduler
-             * can see it. */
+             * can see it — plus which character plays and
+             * on which color. */
             gameState: {
                 ...structuredClone(initialGameState),
-                solo: body.solo === true,
+                solo,
+                botId,
+                botColor: solo ? botColor : null,
             },
-            whiteToken: body.playerToken,
-            blackToken: "",
+            whiteToken: creatorIsBlack
+                ? ""
+                : body.playerToken,
+            blackToken: creatorIsBlack
+                ? body.playerToken
+                : "",
             spectatorTokens: [],
             pendingPromotion: null,
             pendingNewGame: null,
@@ -216,11 +277,19 @@ private async scheduleRoomExpirationIfNeeded(): Promise<void> {
 
         await this.saveRoom(room);
 
+        /* Created by QWEN: a bot playing White opens the
+         * game itself. If this timer is ever lost to an
+         * instance restart, authenticate() re-checks solo
+         * games and picks the bot up. */
+        if (solo && botColor === "white") {
+            this.scheduleAiMove();
+        }
+
         return Response.json({
             gameId: room.gameId,
             sessionToken: body.playerToken,
             role: "player",
-            color: "white",
+            color: humanColor,
         });
     }
 
@@ -255,8 +324,16 @@ private async scheduleRoomExpirationIfNeeded(): Promise<void> {
             );
         }
 
-        // The second session becomes Black.
-        if (!room.blackToken) {
+        /*
+         * Created by QWEN:
+         *
+         * The second session becomes Black — except in solo
+         * games. There the bot owns its color seat (whose
+         * token may be empty), and every joiner becomes a
+         * spectator: nobody may hijack a solo game by
+         * taking the bot's seat.
+         */
+        if (!room.gameState.solo && !room.blackToken) {
             room.blackToken = body.playerToken;
 
             await this.saveRoom(room);
@@ -619,11 +696,22 @@ if (role === "player") {
             return;
         }
 
-        if (gameState.turn !== "black") {
+        /*
+         * Created by QWEN: the bot plays its roster color —
+         * White when the human chose Black, Black otherwise.
+         * Solo rooms persisted before characters existed
+         * carry no botColor and default to Black.
+         */
+        const botColor = gameState.botColor ?? "black";
+
+        if (gameState.turn !== botColor) {
             return;
         }
 
-        const move = chooseAiMove(gameState);
+        const move = chooseAiMove(
+            gameState,
+            gameState.botId ?? "neo"
+        );
 
         if (!move) {
             return;
@@ -1117,11 +1205,25 @@ private async handleNewGameAcceptance(
     room.gameState = {
         ...structuredClone(initialGameState),
         /* Created by QWEN: a solo room stays solo across
-         * rematches. */
+         * rematches — including the opponent's identity
+         * and color. */
         solo: room.gameState.solo,
+        botId: room.gameState.botId ?? null,
+        botColor: room.gameState.botColor ?? null,
     };
     room.pendingPromotion = null;
     room.pendingNewGame = null;
+
+    /* Created by QWEN: if the bot opens a rematch as White,
+     * schedule its first move. (Solo rematches normally
+     * start from the home screen, but this guards the
+     * in-room path too.) */
+    if (
+        room.gameState.solo &&
+        (room.gameState.botColor ?? "black") === "white"
+    ) {
+        this.scheduleAiMove();
+    }
 
     await this.saveRoom(room);
 

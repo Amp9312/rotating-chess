@@ -3,6 +3,10 @@ import type {
     PlayerRole,
 } from "../types";
 
+/* Created by QWEN: computer-opponent identities for solo
+ * games. */
+import type { BotId } from "../game/characters";
+
 export interface GameSession {
     gameId: string;
     sessionToken: string;
@@ -83,13 +87,24 @@ export async function createGame(
     /* Created by QWEN: true starts a game against the
      * built-in computer opponent instead of waiting for
      * a second human. */
-    solo = false
+    solo = false,
+    /* Created by QWEN: single-player extras — which
+     * character to play against, and which color the human
+     * takes (the bot plays the other). Ignored for
+     * regular games. */
+    soloOptions?: {
+        botId?: BotId;
+        playerColor?: Color;
+    }
 ): Promise<GameSession> {
     return request<GameSession>(
         "/api/games",
         {
             method: "POST",
-            body: JSON.stringify({ solo }),
+            body: JSON.stringify({
+                solo,
+                ...(solo ? soloOptions ?? {} : {}),
+            }),
         }
     );
 }
