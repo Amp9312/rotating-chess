@@ -1132,7 +1132,11 @@ main h1 {
     flex: 1 1 0;
 }
 
-.home-solo-full {
+/* The full-width rule needs the parent selector: a bare
+ * .home-solo-full (0,1,0) loses to .home-group-solo > button
+ * (0,1,1), which is how the Information button once ended up
+ * as a third column on narrow screens instead of its own row. */
+.home-group-solo > .home-solo-full {
     flex: 1 1 100%;
 }
 
@@ -1195,10 +1199,6 @@ main h1 {
 
     .home-group > button {
         flex: 1;
-    }
-
-    .home-group > .home-solo-full {
-        flex: 1 1 100%;
     }
 }
 

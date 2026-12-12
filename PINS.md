@@ -121,6 +121,13 @@ implemented rather than parked:
   "Joey the Kid"), shown on the information page in place of
   the plain name (never twice). The page closes with a ko-fi
   tip-jar link — the author's ask, not a revenue feature.
+  - **Hot patch (2026-12-12, v3.1):** on narrow screens
+    (<560px) the Information button rendered as a third
+    column — the bare `.home-solo-full` rule (0,1,0) lost
+    the specificity battle against `.home-group-solo >
+    button` (0,1,1). The full-width rule now carries the
+    parent selector and wins at every width; the desktop
+    media-query duplicate was removed as redundant.
 - **Gambit the Cat (2026-12-12):** the third solo character,
   flavor ELO ≈1000 — "reasonably challenging, without needing
   grandmaster or Stockfish expertise." Hand-tuned profile in
