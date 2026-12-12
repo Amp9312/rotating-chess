@@ -160,3 +160,17 @@ implemented rather than parked:
   - Tests: data-driven roster/legality/self-play coverage plus
     three behavior tests — mate-in-one discovery, reply-search
     hang avoidance, and the bait instinct (pinned candy).
+- **Versioning policy (2026-12-12):** `APP_VERSION` in
+  `src/components/InfoPanel.tsx` tracks every shipped fix as a
+  patch bump (3.1, 3.2, …) — each fix commit bumps it; no
+  separate chore commits. The author decides when the number
+  breaks into a new major/minor point; until told otherwise,
+  fixes bump the patch digit only.
+- **Promotion dialog placement (2026-12-12, v3.2):** the dialog
+  is rendered inside `.board-column`, directly under the board
+  stage. As a sibling of the two `.game-layout` columns it was
+  grid-auto-placed into row 2 — under the taller sidebar's move
+  history on desktop — and the mobile flex `order` values moved
+  it away from the board entirely. Column membership fixes both
+  layouts at once; the mobile max-width/wrap rules were already
+  descendant-based and needed no changes.
