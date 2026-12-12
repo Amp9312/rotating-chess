@@ -743,3 +743,171 @@ main h1 {
     object-fit: contain;
     flex-shrink: 0;
 }
+
+/* ------------------------------------------------------------------
+ * Created by QWEN
+ *
+ * PGN replay viewer: input form, playback controls, and move
+ * list. Styled like the other dark panels on this page.
+ * ------------------------------------------------------------------ */
+
+.replay-viewer {
+    width: min(620px, 100%);
+    margin: 0 auto;
+    padding: 14px 18px;
+    background: #333;
+    border: 1px solid #555;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.replay-viewer h2 {
+    margin: 0;
+}
+
+.replay-viewer p {
+    margin: 0;
+}
+
+.replay-viewer label {
+    font-size: 0.9rem;
+    color: #aaa;
+}
+
+.pgn-input {
+    width: 100%;
+    padding: 10px;
+    background: #202020;
+    color: white;
+    border: 1px solid #555;
+    border-radius: 6px;
+    font-family: monospace;
+    font-size: 0.9rem;
+    resize: vertical;
+}
+
+.pgn-input:focus-visible {
+    outline: 3px solid #888;
+    outline-offset: 2px;
+}
+
+.replay-viewer button {
+    padding: 10px 16px;
+    background: #444;
+    color: white;
+    border: 1px solid #666;
+    border-radius: 6px;
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.replay-viewer button:hover {
+    filter: brightness(1.15);
+}
+
+.replay-viewer button:focus-visible {
+    outline: 3px solid #888;
+    outline-offset: 2px;
+}
+
+.replay-viewer button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.replay-error {
+    color: #f2b8b5;
+    font-weight: 600;
+}
+
+.replay-input-actions,
+.replay-secondary-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.replay-position-info {
+    color: #ccc;
+}
+
+.replay-board {
+    display: flex;
+    justify-content: center;
+}
+
+.replay-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+}
+
+.replay-move-list {
+    margin: 0;
+    padding: 10px 12px 10px 34px;
+    max-height: 220px;
+    overflow-y: auto;
+    background: #202020;
+    border: 1px solid #555;
+    border-radius: 6px;
+    font-family: monospace;
+    font-size: 0.9rem;
+    line-height: 1.7;
+}
+
+.replay-move-list .replay-move-current {
+    /* Same navy as the board's last-move highlight. */
+    border-left: 3px solid #1e3a8a;
+    padding-left: 5px;
+    margin-left: -8px;
+    font-weight: 700;
+}
+
+.replay-move-list .replay-move-rotation {
+    color: #b9c6f2;
+    font-style: italic;
+    list-style: none;
+    margin-left: -22px;
+}
+
+/*
+ * Created by QWEN:
+ *
+ * Game-mode toggle (rotating chess on/off) in the replay
+ * input form.
+ */
+.replay-toggle {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 12px;
+    background: #202020;
+    border: 1px solid #555;
+    border-radius: 6px;
+}
+
+.replay-toggle label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: white;
+    font-size: 0.95rem;
+    cursor: pointer;
+}
+
+.replay-toggle input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: #1e3a8a;
+    cursor: pointer;
+}
+
+.replay-toggle .replay-toggle-help {
+    font-size: 0.8rem;
+    color: #999;
+}

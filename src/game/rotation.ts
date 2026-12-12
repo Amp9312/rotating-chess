@@ -197,6 +197,38 @@ export function movePhysicalToSquare(
     );
 }
 
+/* ------------------------------------------------------------------
+ * Created by QWEN
+ *
+ * Board flip for the player's perspective.
+ *
+ * The live board is always rendered from White's point of view.
+ * To show it from the other side, the whole display is turned a
+ * further 180 degrees on top of the game's rotation.
+ *
+ * Because board rotations compose (turning by R and then by 180 is
+ * the same as turning by R + 180), a flipped board can be rendered
+ * by simply mapping the rotation through this function — every
+ * existing consumer of logicalToPhysical() keeps working unchanged.
+ * ------------------------------------------------------------------ */
+export function flipRotation(
+    rotation: Rotation
+): Rotation {
+    switch (rotation) {
+        case 0:
+            return 180;
+
+        case 90:
+            return 270;
+
+        case 180:
+            return 0;
+
+        case 270:
+            return 90;
+    }
+}
+
 export function getNextRotation(
     rotation: Rotation
 ): Rotation {

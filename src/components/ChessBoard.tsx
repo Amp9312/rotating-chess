@@ -13,6 +13,7 @@ import {
 } from "../game/coordinates";
 
 import {
+    flipRotation,
     logicalToPhysical,
 } from "../game/rotation";
 
@@ -37,6 +38,14 @@ interface ChessBoardProps {
     legalMoves?: Square[];
     readOnly?: boolean;
     rotation?: Rotation;
+    /*
+     * Created by QWEN:
+     *
+     * When true, the board is shown from the opposite
+     * side (Black's perspective): the display is turned a
+     * further 180 degrees on top of the game rotation.
+     */
+    flipped?: boolean;
     onSquareClick?: (
         square: Square
     ) => void;
@@ -66,6 +75,9 @@ export function ChessBoard({
     legalMoves = [],
     onSquareClick,
     rotation = 0,
+    /* Created by QWEN: render from Black's side when
+     * the seated player is Black. */
+    flipped = false,
     showCoordinates = false,
     showRotationDebug = false,
     readOnly = false,
@@ -77,6 +89,18 @@ export function ChessBoard({
     onVortexComplete,
     onRestoreComplete,
 }: ChessBoardProps) {
+
+    /*
+     * Created by QWEN:
+     *
+     * The rotation the display actually uses. Flipping the
+     * board is a further 180-degree turn, so every visual
+     * mapping below works off this value instead of the
+     * game's raw rotation. (Board rotations compose, so
+     * flipRotation(rotation) is exactly "rotate, then flip".)
+     */
+    const effectiveRotation: Rotation =
+        flipped ? flipRotation(rotation) : rotation;
 
     const boardRef = useRef<HTMLDivElement>(null);
     const previousPositions = useRef<Map<string, DOMRect>>(new Map());
@@ -137,7 +161,7 @@ export function ChessBoard({
 
         const fromVisual = logicalToPhysical(
             squareToCoordinates(square),
-            rotation
+            effectiveRotation
         );
 
         const targetFile = fromVisual.fileIndex + delta[0];
@@ -157,7 +181,7 @@ export function ChessBoard({
 
                 const visual = logicalToPhysical(
                     squareToCoordinates(candidate),
-                    rotation
+                    effectiveRotation
                 );
 
                 if (
@@ -313,7 +337,13 @@ export function ChessBoard({
             setIsAnimating(false);
         });
 
-    }, [rotation]);
+        /*
+     * Created by QWEN: keyed on the effective rotation so
+     * toggling the board flip (Black's perspective) animates
+     * the squares into their new positions just like a game
+     * rotation does.
+     */
+}, [effectiveRotation]);
 useLayoutEffect(() => {
     const board = boardRef.current;
 
@@ -493,6 +523,10 @@ useLayoutEffect(() => {
                     /*
                      * Determine where this logical square
                      * should appear visually.
+                     *
+                     * Created by QWEN: uses the effective
+                     * rotation so a flipped board (Black's
+                     * perspective) maps squares correctly.
                      */
                     const visual =
                         logicalToPhysical(
@@ -500,7 +534,7 @@ useLayoutEffect(() => {
                                 fileIndex,
                                 rankIndex,
                             },
-                            rotation
+                            effectiveRotation
                         );
 
                     const piece =

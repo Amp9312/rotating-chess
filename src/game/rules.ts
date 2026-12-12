@@ -86,10 +86,28 @@ export function isValidMove(
 
 
 
+/*
+ * Created by QWEN:
+ *
+ * Options for makeMove(). All optional; the live game always
+ * calls makeMove() without options.
+ */
+export interface MakeMoveOptions {
+    /*
+     * When true, the board NEVER rotates, even when five
+     * rounds complete: the move is played with standard chess
+     * geometry throughout (pawns always march toward their own
+     * side of the logical board). Used by the PGN replay in
+     * "standard chess" mode (rotateBoard off).
+     */
+    freezeRotation?: boolean;
+}
+
 export function makeMove(
     gameState: GameState,
     from: Square,
-    to: Square
+    to: Square,
+    options: MakeMoveOptions = {}
 ): MoveResult {
     /*
      * First make sure the requested move is legal.
@@ -239,9 +257,14 @@ export function makeMove(
             : gameState.completedRounds;
 
     /*
-     * Rotate the board after every fifth completed round.
+     * Rotate the board after every fifth completed round —
+     * unless rotation is frozen (PGN replay in standard-chess
+     * mode). With a frozen rotation the board stays at 0°, so
+     * every legality check below uses standard chess geometry,
+     * and appendRotationRecord() adds nothing.
      */
     const nextRotation =
+        !options.freezeRotation &&
         roundCompleted &&
         nextCompletedRounds % 5 === 0
             ? getNextRotation(gameState.rotation)

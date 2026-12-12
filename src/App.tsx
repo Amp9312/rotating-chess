@@ -8,6 +8,9 @@ import {
 import ChessBoard from "./components/ChessBoard";
 import PromotionDialog from "./components/PromotionDialog";
 
+/* Created by QWEN: PGN replay viewer */
+import { ReplayViewer } from "./components/ReplayViewer";
+
 import {
     getLegalMoves,
 } from "./game/rules";
@@ -40,6 +43,23 @@ import {
     isThreefoldRepetition,
     isFiftyMoveDrawClaimable,
 } from "./game/draw";
+
+/* Created by QWEN: move sound — plays when a new move
+ * lands on the board (yours or the opponent's). The decision
+ * logic is pure (src/game/sound); playback is browser glue
+ * (src/soundPlayer, outside src/game so the Worker build stays
+ * DOM-free). */
+import {
+    shouldPlayMoveSound,
+} from "./game/sound";
+import { playMoveSound } from "./soundPlayer";
+
+/* Created by QWEN: turn-alert favicon — a red dot over the
+ * logo while it is the seated player's turn. */
+import {
+    shouldShowTurnDot,
+} from "./game/turnAlert";
+import { updateTurnFavicon } from "./faviconAlert";
 
 /* Created by QWEN: move-history panel (PGN export + rows) */
 import {
@@ -163,6 +183,10 @@ const [newGameRequest, setNewGameRequest] =
 
 const [newGameColorPreference, setNewGameColorPreference] =
     useState<"alternate" | "keep">("alternate");
+
+    /* Created by QWEN: PGN replay mode, reachable from the
+     * home screen. */
+    const [showReplay, setShowReplay] = useState(false);
 
     /*
      * Store the GameConnection outside React state.
@@ -440,6 +464,51 @@ useEffect(() => {
 
     return () => window.clearTimeout(timeout);
 }, [endAnimationPhase]);
+
+    /*
+     * Created by QWEN:
+     *
+     * Move sound. When a server state arrives with a new move
+     * recorded (yours or the opponent's), play the click. The
+     * ref holds the last seen state, so joining or
+     * reconnecting mid-game, promotion completion, and new
+     * game resets all stay silent.
+     */
+    const previousGameStateForSoundRef =
+        useRef<GameState | null>(null);
+
+    useEffect(() => {
+        const previous =
+            previousGameStateForSoundRef.current;
+
+        if (
+            gameState &&
+            shouldPlayMoveSound(previous, gameState)
+        ) {
+            playMoveSound();
+        }
+
+        previousGameStateForSoundRef.current =
+            gameState;
+    }, [gameState]);
+
+    /*
+     * Created by QWEN:
+     *
+     * Turn-alert favicon. The red dot appears while the seated
+     * player is to move in an active game (i.e. the opponent
+     * has moved) and disappears otherwise — on the opponent's
+     * turn, when the game ends, or when leaving the game.
+     */
+    useEffect(() => {
+        updateTurnFavicon(
+            shouldShowTurnDot(
+                gameState,
+                playerRole,
+                playerColor
+            )
+        );
+    }, [gameState, playerRole, playerColor]);
 
     /*
      * --------------------------------------------------
@@ -963,7 +1032,7 @@ function handleCancelNewGame() {
     Rotating Chess
 </h1>
 
-            {!gameState && !gameId && (
+            {!gameState && !gameId && !showReplay && (
                 <section>
                     <p>No game connected.</p>
 
@@ -980,7 +1049,24 @@ function handleCancelNewGame() {
                     <button onClick={handleJoinGame}>
                         Join Game
                     </button>
+
+                    {/* Created by QWEN: step through past
+                        games from a PGN */}
+                    <button
+                        onClick={() => setShowReplay(true)}
+                    >
+                        Watch Replay
+                    </button>
                 </section>
+            )}
+
+            {/* Created by QWEN: PGN replay mode. Only
+                reachable from the home screen, so it never
+                competes with a live game. */}
+            {showReplay && !gameState && !gameId && (
+                <ReplayViewer
+                    onExit={() => setShowReplay(false)}
+                />
             )}
 
             {gameId && !gameState && (
@@ -1104,6 +1190,17 @@ function handleCancelNewGame() {
                             <ChessBoard
                                 pieces={gameState.pieces}
                                 rotation={gameState.rotation}
+                                /* Created by QWEN: show the
+                                 * board from the seated
+                                 * player's side — Black sees
+                                 * the board flipped so their
+                                 * pieces are at the bottom.
+                                 * Spectators keep the standard
+                                 * White perspective. */
+                                flipped={
+                                    playerRole === "player" &&
+                                    playerColor === "black"
+                                }
                                 selectedSquare={selectedSquare}
                                 legalMoves={legalMoves}
                                 /* Created by QWEN: enable last-move highlighting */
