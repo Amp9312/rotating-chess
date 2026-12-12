@@ -14,6 +14,9 @@ import { ReplayViewer } from "./components/ReplayViewer";
 /* Created by QWEN: single-player setup panel */
 import { SoloPicker } from "./components/SoloPicker";
 
+/* Created by QWEN: information page */
+import { InfoPanel } from "./components/InfoPanel";
+
 /* Created by QWEN: computer-opponent roster */
 import { getBotCharacter } from "./game/characters";
 
@@ -200,6 +203,10 @@ const [newGameColorPreference, setNewGameColorPreference] =
      * from the home screen. */
     const [showSoloPicker, setShowSoloPicker] =
         useState(false);
+
+    /* Created by QWEN: information page, reachable from the
+     * home screen. */
+    const [showInfo, setShowInfo] = useState(false);
 
     /*
      * Store the GameConnection outside React state.
@@ -1056,7 +1063,7 @@ function handleCancelNewGame() {
 </h1>
 
             {!gameState && !gameId && !showReplay &&
-             !showSoloPicker && (
+             !showSoloPicker && !showInfo && (
                 /* Created by QWEN: home menu. The two large
                  * solid buttons are the actions that need
                  * another player (create/join a match); the
@@ -1107,6 +1114,19 @@ function handleCancelNewGame() {
                         >
                             Watch Replay
                         </button>
+
+                        {/* Created by QWEN: the about page —
+                            rules, credits, and the opponent
+                            roster. Full-width row: closes the
+                            menu like a bottom "bun". */}
+                        <button
+                            className="home-solo-button home-solo-full"
+                            onClick={() =>
+                                setShowInfo(true)
+                            }
+                        >
+                            Information
+                        </button>
                     </div>
                 </section>
             )}
@@ -1119,6 +1139,13 @@ function handleCancelNewGame() {
                     onStart={handlePlayCharacter}
                     onExit={() => setShowSoloPicker(false)}
                 />
+            )}
+
+            {/* Created by QWEN: information page. Only
+                reachable from the home screen, like the
+                replay viewer and the solo picker. */}
+            {showInfo && !gameState && !gameId && (
+                <InfoPanel onExit={() => setShowInfo(false)} />
             )}
 
             {/* Created by QWEN: PGN replay mode. Only

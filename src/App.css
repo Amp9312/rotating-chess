@@ -1120,7 +1120,20 @@ main h1 {
 }
 
 .home-group-solo {
+    /* Row that wraps: the two solo buttons share a row, and
+     * the full-width Information button closes the menu on
+     * its own row — a "bottom bun" under the title. */
+    flex-direction: row;
+    flex-wrap: wrap;
     gap: 10px;
+}
+
+.home-group-solo > button {
+    flex: 1 1 0;
+}
+
+.home-solo-full {
+    flex: 1 1 100%;
 }
 
 /* Primary: big solid buttons for matched play. */
@@ -1171,7 +1184,9 @@ main h1 {
     outline-offset: 2px;
 }
 
-/* Wider screens: each pair sits side by side. */
+/* Wider screens: the matched-play pair sits side by side.
+ * (The solo group is already a wrapping row at every size;
+ * the full-width Information button keeps its own row.) */
 
 @media (min-width: 560px) {
     .home-group {
@@ -1181,4 +1196,174 @@ main h1 {
     .home-group > button {
         flex: 1;
     }
+
+    .home-group > .home-solo-full {
+        flex: 1 1 100%;
+    }
+}
+
+/* ------------------------------------------------------------------
+ * Created by QWEN:
+ *
+ * Information panel — the app's about page: credits, rules,
+ * the PGN player, and the opponent roster. Same dark panel
+ * conventions as the replay viewer and solo picker.
+ * ------------------------------------------------------------------ */
+
+.info-panel {
+    width: min(620px, 100%);
+    margin: 0 auto;
+    padding: 14px 18px;
+    background: #333;
+    border: 1px solid #555;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.info-panel h2,
+.info-panel h3 {
+    margin: 0;
+}
+
+.info-panel h3 {
+    font-size: 1.05rem;
+    margin-bottom: 6px;
+}
+
+.info-panel p {
+    margin: 0;
+}
+
+.info-meta {
+    color: #bbb;
+    font-size: 0.9rem;
+}
+
+.info-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.info-section ul {
+    margin: 0;
+    padding-left: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    line-height: 1.5;
+}
+
+.info-section strong {
+    color: white;
+}
+
+.info-hint {
+    color: #bbb;
+    font-size: 0.85rem;
+}
+
+/* Opponent roster rows. */
+
+.info-bots {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.info-bots li {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 10px 12px;
+    background: #2a2a2a;
+    border: 1px solid #555;
+    border-radius: 8px;
+}
+
+.info-bot-portrait {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.info-bot-text {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.info-bot-name {
+    font-weight: 700;
+}
+
+.info-bot-elo {
+    color: #bbb;
+    font-weight: 400;
+    font-size: 0.85rem;
+}
+
+.info-bot-bio {
+    color: #ccc;
+    font-size: 0.9rem;
+    line-height: 1.5;
+}
+
+.info-actions {
+    display: flex;
+}
+
+/* Tip jar link — same panel conventions as the buttons,
+ * but styled as an inviting link rather than an action. */
+
+.info-kofi-line {
+    display: flex;
+    justify-content: center;
+}
+
+.info-kofi {
+    display: inline-block;
+    padding: 10px 16px;
+    background: #2a2a2a;
+    color: #9ecbff;
+    border: 1px solid #555;
+    border-radius: 999px;
+    font-size: 0.9rem;
+    text-align: center;
+}
+
+.info-kofi:hover {
+    background: #333;
+}
+
+.info-kofi:focus-visible {
+    outline: 3px solid #888;
+    outline-offset: 2px;
+}
+
+.info-actions button {
+    padding: 10px 16px;
+    background: #444;
+    color: white;
+    border: 1px solid #666;
+    border-radius: 6px;
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.info-actions button:hover {
+    filter: brightness(1.15);
+}
+
+.info-actions button:focus-visible {
+    outline: 3px solid #888;
+    outline-offset: 2px;
 }

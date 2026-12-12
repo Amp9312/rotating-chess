@@ -75,7 +75,9 @@ implemented rather than parked:
 - **Solo opponents are characters with flavor ELOs (2026-12-11):**
   the single-player picker offers a roster (`src/game/characters.ts`)
   — Neo (≈300, the original goldfish model, byte-for-byte the old
-  behavior) and Joey (≈600, "trained by his grandfather"). The ELO
+  behavior, byte-for-byte the old
+  behavior) and Joey (≈600, "trained by his grandfather"); Gambit
+  (≈1000) is documented below. The ELO
   numbers are flavor labels for hand-tuned strength profiles in
   `src/game/ai.ts`, not engine ratings; no rating math anywhere.
   - **Joey's model:** 7% blunder rate (vs Neo's 18%), ±35cp noise
@@ -98,3 +100,56 @@ implemented rather than parked:
     per character, nothing else to touch.
   - **Taglines** (the dispositions) live as tooltips on the picker
     avatars and the in-game opponent card; no other UI real estate.
+- **Information page (2026-12-11):** the home menu's "Information"
+  pill opens an about page (credits — developed by Amp, version 3.0,
+  how to play, special rules, the PGN player, and the opponent
+  roster with bios). Bios live in the roster's `bio` field beside
+  the `tagline`, so a new character shows up there automatically.
+  Rule text was verified against the engine: non-pawns move by
+  standard geometry on the logical squares (rotation-invariant);
+  pawns advance in screen space (top for White, bottom for Black),
+  so after a rotation they can march across the board relative to
+  the armies.
+- **Home menu layout (2026-12-11):** the Information pill is a
+  full-width row closing the solo group at every screen size —
+  title on top, matched-play pair, solo pair, Information as a
+  "bottom bun". The two solo buttons share a row (wrapping flex),
+  so the wide button always gets its own line. The PGN-player
+  paragraph does not pre-warn about the rotation-on failure mode;
+  the replay error message already teaches the toggle. Characters
+  also carry a `nickname` epithet tag ("Neo the Clown Fish",
+  "Joey the Kid"), shown on the information page in place of
+  the plain name (never twice). The page closes with a ko-fi
+  tip-jar link — the author's ask, not a revenue feature.
+- **Gambit the Cat (2026-12-12):** the third solo character,
+  flavor ELO ≈1000 — "reasonably challenging, without needing
+  grandmaster or Stockfish expertise." Hand-tuned profile in
+  `src/game/ai.ts`:
+  - **Two-ply search:** scores the cat's move plus the
+    opponent's BEST reply (minimax over material). Checkmate
+    scores as a flat win (100000) and stalemate as a flat draw
+    (0), both exact — a check enumerates every reply; quiet
+    positions verify "no reply at all" with a full count.
+  - **Performance:** quiet replies change no material, so
+    their leaf is just the post-move balance (no simulation);
+    capture replies are pre-filtered by raycast to pieces that
+    can actually capture; promotions and en passant are priced
+    explicitly. A self-play game runs ~4x faster than the naive
+    enumeration.
+  - **Flower-pot mercy:** 2.5% blunder rate, but the blunder
+    may only knock over a MINOR piece (≤ bishop) onto a square
+    a cheaper enemy piece punishes — never the queen. With no
+    such pot on the board it falls back to any move.
+  - **Bait instinct:** +30 for landing a piece where a cheaper
+    enemy piece can take it while our own piece defends it —
+    candy with the recapture waiting. The reply extension
+    prices defended captures through the cat's best recapture,
+    so the offer is only "sweet" when the line truly is.
+  - Inherits Joey's opening principles; castling bonus +40
+    (vs 25), noise ±15cp. `safetyCheck` is unnecessary at
+    depth 2 — the reply search prices hangs itself.
+  - Placeholder portrait at `public/portraits/gambit.svg`
+    awaits the final art (same swap rule as the others).
+  - Tests: data-driven roster/legality/self-play coverage plus
+    three behavior tests — mate-in-one discovery, reply-search
+    hang avoidance, and the bait instinct (pinned candy).
