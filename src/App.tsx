@@ -1071,8 +1071,16 @@ function handleCancelNewGame() {
                  * that work solo (single player, replay).
                  * The shapes carry the distinction. */
                 <section className="home-menu">
+                    {/* Created by QWEN: a greeting in place
+                        of the old "No game connected." —
+                        warm, and orients a first-time
+                        visitor to the rotation twist. The
+                        buttons below carry the instructions,
+                        so this line only needs to say
+                        hello and hint at the spin. */}
                     <p className="home-status">
-                        No game connected.
+                        Welcome to the table. The board
+                        rotates every five moves.
                     </p>
 
                     <div className="home-group">
