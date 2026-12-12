@@ -44,11 +44,6 @@ export function InfoPanel({ onExit }: InfoPanelProps) {
                     checkmate wins, and the pieces move like
                     their standard counterparts.
                 </p>
-
-                <p className="info-hint">
-                    Well, almost everything works the way you
-                    expect. Keep an eye on your pawns!
-                </p>
             </div>
 
             <div className="info-section">
