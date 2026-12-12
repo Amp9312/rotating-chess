@@ -81,8 +81,8 @@ export function SoloPicker({
             <p>
                 Pick your side and an opponent. The computer
                 plays the other color; the board turns 90°
-                every five completed rounds, just like the
-                real game.
+                every five completed rounds, just like in
+                matched play with other players.
             </p>
 
             <div className="solo-picker-color">
