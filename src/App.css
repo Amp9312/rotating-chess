@@ -63,6 +63,48 @@ main h1 {
     letter-spacing: 0.04em;
 }
 
+/* Created by QWEN: the room code as a shareable chip,
+ * with a copy button mirroring the PGN copy control. */
+
+.room-code-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.room-code-chip {
+    font-family: ui-monospace, "Cascadia Mono", Menlo,
+        Consolas, monospace;
+    font-size: 1.05rem;
+    letter-spacing: 0.12em;
+    padding: 3px 10px;
+    background: #202020;
+    border: 1px solid #777;
+    border-radius: 6px;
+}
+
+.room-code-copy {
+    padding: 5px 12px;
+    background: #444;
+    color: white;
+    border: 1px solid #777;
+    border-radius: 6px;
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.room-code-copy:hover {
+    filter: brightness(1.15);
+}
+
+.room-code-copy:focus-visible {
+    outline: 3px solid #888;
+    outline-offset: 2px;
+}
+
 .session-actions {
     display: flex;
     gap: 8px;
@@ -1164,6 +1206,11 @@ main h1 {
     outline-offset: 2px;
 }
 
+.home-primary-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
 /* Secondary: outlined pills for the solo functions. */
 
 .home-solo-button {
@@ -1200,6 +1247,84 @@ main h1 {
     .home-group > button {
         flex: 1;
     }
+}
+
+/* ------------------------------------------------------------------
+ * Created by QWEN:
+ *
+ * Join panel — the inline replacement for the
+ * window.prompt join flow. Same dark panel conventions
+ * as the solo picker; the input is monospace and at
+ * least 16px so mobile keyboards do not zoom, and the
+ * buttons reuse the home tiers (solid primary, outlined
+ * pill).
+ * ------------------------------------------------------------------ */
+
+.join-panel {
+    width: min(480px, 100%);
+    margin: 0 auto;
+    padding: 14px 18px;
+    background: #333;
+    border: 1px solid #555;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.join-panel h2,
+.join-panel p {
+    margin: 0;
+}
+
+.join-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.join-form label {
+    font-size: 0.9rem;
+    color: #aaa;
+}
+
+.join-code-input {
+    padding: 12px 14px;
+    background: #202020;
+    color: white;
+    border: 1px solid #777;
+    border-radius: 6px;
+    font-family: ui-monospace, "Cascadia Mono", Menlo,
+        Consolas, monospace;
+    font-size: 1.3rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+}
+
+.join-code-input::placeholder {
+    color: #888;
+}
+
+.join-code-input:focus-visible {
+    outline: 3px solid #888;
+    outline-offset: 2px;
+}
+
+.join-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 10px;
+}
+
+.join-actions .home-primary-button {
+    flex: 1 1 200px;
+}
+
+.join-error {
+    margin: 0;
+    color: #ffb3b3;
+    font-size: 0.9rem;
 }
 
 /* ------------------------------------------------------------------

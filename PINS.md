@@ -174,3 +174,21 @@ implemented rather than parked:
   it away from the board entirely. Column membership fixes both
   layouts at once; the mobile max-width/wrap rules were already
   descendant-based and needed no changes.
+- **Room-code sharing (2026-12-12, v3.4):** the server already
+  mints 8-char uppercase hex room codes ("Short room code for
+  users to share"), but the sharing UX was a plain sidebar label
+  plus a `window.prompt` popup. Two client-only fixes:
+  - **Room-code chip + Copy:** the session panel relabels
+    "Game ID" → "Room code" for matched games and renders the
+    code as a monospace chip with a Copy button (the PGN copy's
+    clipboard pattern, fallback included). Solo rooms keep the
+    "Single player" label and get no copy button — their codes
+    are not joinable for play.
+  - **Inline join panel:** the home menu's "Join Game" opens a
+    styled panel (solo-picker conventions): auto-uppercasing
+    monospace input (1.3rem — no mobile zoom), client-side
+    shape validation matching the server regex, inline
+    `role="alert"` errors, solid primary Join + outlined pill
+    Back. The invite-link idea (`?game=CODE`) was considered
+    and deferred; spoken-alphabet codes were rejected as
+    unnecessary backend churn.

@@ -248,6 +248,19 @@ const [newGameColorPreference, setNewGameColorPreference] =
     const [pgnCopyState, setPgnCopyState] =
         useState<"idle" | "copied" | "failed">("idle");
 
+    /* Created by QWEN: the inline join panel — replaces
+     * the window.prompt flow with a styled form. */
+    const [showJoinPanel, setShowJoinPanel] =
+        useState(false);
+    const [joinCode, setJoinCode] = useState("");
+    const [joinError, setJoinError] =
+        useState<string | null>(null);
+
+    /* Created by QWEN: copy-feedback state for the room
+     * code chip, mirroring the PGN copy button. */
+    const [roomCodeCopyState, setRoomCodeCopyState] =
+        useState<"idle" | "copied" | "failed">("idle");
+
     useEffect(() => {
         if (
             gameState &&
@@ -283,6 +296,31 @@ const [newGameColorPreference, setNewGameColorPreference] =
             2000
         );
     }, [gameState]);
+
+    /*
+     * Created by QWEN: copy the room code from the
+     * session panel — same clipboard pattern as the PGN
+     * copy, including the hidden-textarea fallback.
+     */
+    const handleCopyRoomCode = useCallback(async () => {
+        if (!gameId) return;
+
+        let ok = false;
+
+        try {
+            await navigator.clipboard.writeText(gameId);
+            ok = true;
+        } catch {
+            ok = fallbackCopy(gameId);
+        }
+
+        setRoomCodeCopyState(ok ? "copied" : "failed");
+
+        window.setTimeout(
+            () => setRoomCodeCopyState("idle"),
+            2000
+        );
+    }, [gameId]);
 
     /*
      * --------------------------------------------------
@@ -593,29 +631,38 @@ useEffect(() => {
      * --------------------------------------------------
      */
 
-    async function handleJoinGame() {
-        const enteredGameId =
-            window.prompt(
-                "Enter the game ID:"
+    /*
+     * Created by QWEN:
+     *
+     * The inline join panel's submit handler — replaces
+     * the old window.prompt flow. Validates the shape
+     * client-side first (the server wants exactly 8 hex
+     * characters), then joins.
+     */
+    async function handleJoinSubmit(code: string) {
+        const normalized = code.trim().toUpperCase();
+
+        if (!/^[A-F0-9]{8}$/.test(normalized)) {
+            setJoinError(
+                "Room codes are 8 characters: 0-9 and A-F."
             );
 
-        if (!enteredGameId) {
             return;
         }
 
-        try {
-            setConnectionError(null);
+        setJoinError(null);
 
+        try {
             const session =
-                await joinGame(
-                    enteredGameId
-                        .trim()
-                        .toUpperCase()
-                );
+                await joinGame(normalized);
+
+            setJoinCode("");
+
+            setShowJoinPanel(false);
 
             connectToGame(session);
         } catch (error) {
-            setConnectionError(
+            setJoinError(
                 error instanceof Error
                     ? error.message
                     : "Failed to join game."
@@ -1063,7 +1110,8 @@ function handleCancelNewGame() {
 </h1>
 
             {!gameState && !gameId && !showReplay &&
-             !showSoloPicker && !showInfo && (
+             !showSoloPicker && !showInfo &&
+             !showJoinPanel && (
                 /* Created by QWEN: home menu. The two large
                  * solid buttons are the actions that need
                  * another player (create/join a match); the
@@ -1093,7 +1141,9 @@ function handleCancelNewGame() {
 
                         <button
                             className="home-primary-button"
-                            onClick={handleJoinGame}
+                            onClick={() =>
+                                setShowJoinPanel(true)
+                            }
                         >
                             Join Game
                         </button>
@@ -1136,6 +1186,91 @@ function handleCancelNewGame() {
                             Information
                         </button>
                     </div>
+                </section>
+            )}
+
+            {/* Created by QWEN: the inline join panel —
+                replaces the window.prompt flow with a
+                styled form: auto-uppercasing monospace
+                field, inline errors, touch-sized
+                controls. Same dark panel conventions as
+                the solo picker. */}
+            {showJoinPanel && !gameState && !gameId && (
+                <section className="join-panel">
+                    <h2>Join a game</h2>
+
+                    <p>
+                        Enter the 8-character room code
+                        your opponent shared.
+                    </p>
+
+                    <form
+                        className="join-form"
+                        onSubmit={event => {
+                            event.preventDefault();
+
+                            handleJoinSubmit(joinCode);
+                        }}
+                    >
+                        <label htmlFor="join-code">
+                            Room code
+                        </label>
+
+                        <input
+                            id="join-code"
+                            className="join-code-input"
+                            value={joinCode}
+                            onChange={event => {
+                                setJoinError(null);
+
+                                setJoinCode(
+                                    event.target.value
+                                        .toUpperCase()
+                                        .slice(0, 8)
+                                );
+                            }}
+                            placeholder="3F7A92C1"
+                            autoComplete="off"
+                            autoCapitalize="characters"
+                            spellCheck={false}
+                            inputMode="text"
+                            autoFocus
+                        />
+
+                        <div className="join-actions">
+                            <button
+                                type="submit"
+                                className="home-primary-button"
+                                disabled={
+                                    joinCode.trim().length
+                                        === 0
+                                }
+                            >
+                                Join Game
+                            </button>
+
+                            <button
+                                type="button"
+                                className="home-solo-button"
+                                onClick={() => {
+                                    setShowJoinPanel(false);
+
+                                    setJoinError(null);
+                                }}
+                            >
+                                Back
+                            </button>
+                        </div>
+                    </form>
+
+                    {joinError && (
+                        <p
+                            className="join-error"
+                            role="alert"
+                        >
+                            {joinError}
+                        </p>
+                    )}
                 </section>
             )}
 
@@ -1414,13 +1549,37 @@ function handleCancelNewGame() {
                                     <div className="game-id-text">
                                         {/* Created by QWEN:
                                             label solo games
-                                            for what they are */}
+                                            for what they are,
+                                            and shared rooms by
+                                            their room code */}
                                         <span>
                                             {gameState?.solo
                                                 ? "Single player"
-                                                : "Game ID"}
+                                                : "Room code"}
                                         </span>
-                                        <strong>{gameId}</strong>
+
+                                        {/* Created by QWEN:
+                                            the code as a
+                                            shareable chip with
+                                            a copy button — solo
+                                            rooms have no code to
+                                            share. */}
+                                        <div className="room-code-row">
+                                            <strong className="room-code-chip">{gameId}</strong>
+
+                                            {!gameState?.solo && (
+                                                <button
+                                                    className="room-code-copy"
+                                                    onClick={handleCopyRoomCode}
+                                                >
+                                                    {roomCodeCopyState === "copied"
+                                                        ? "Copied!"
+                                                        : roomCodeCopyState === "failed"
+                                                        ? "Copy failed"
+                                                        : "Copy"}
+                                                </button>
+                                            )}
+                                        </div>
                                     </div>
 
                                     <div className="session-actions">
