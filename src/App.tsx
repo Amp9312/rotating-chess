@@ -1311,6 +1311,19 @@ function handleCancelNewGame() {
                             />
                         </div>
 
+                        {/* Created by QWEN: the promotion
+                         * dialog lives in the board column
+                         * so it always appears below the
+                         * board — as a sibling of the grid
+                         * columns it was auto-placed under
+                         * the sidebar's move history (and
+                         * floated to the top on mobile). */}
+                        {promotionSquare && (
+                            <PromotionDialog
+                                onSelect={handlePromotion}
+                            />
+                        )}
+
                         {/* Developer options */}
 
                         <div className="rotation-debug">
@@ -1672,14 +1685,6 @@ function handleCancelNewGame() {
                         )}
 
                     </aside>
-
-                    {/* Promotion dialog */}
-
-                    {promotionSquare && (
-                        <PromotionDialog
-                            onSelect={handlePromotion}
-                        />
-                    )}
 
                 </div>
             )}
