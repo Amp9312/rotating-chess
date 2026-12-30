@@ -33,6 +33,8 @@ import {
 import {
     recordPosition,
     isFivefoldRepetition,
+    isThreefoldRepetition,
+    isFiftyMoveDraw,
     isInsufficientMaterial,
     isSeventyFiveMoveDraw,
 } from "./draw";
@@ -259,12 +261,17 @@ export function makeMove(
     /*
      * Rotate the board after every fifth completed round —
      * unless rotation is frozen (PGN replay in standard-chess
-     * mode). With a frozen rotation the board stays at 0°, so
-     * every legality check below uses standard chess geometry,
-     * and appendRotationRecord() adds nothing.
+     * mode, or a Normal Chess room). With a frozen rotation the
+     * board stays at 0°, so every legality check below uses
+     * standard chess geometry, and appendRotationRecord() adds
+     * nothing.
      */
+    const rotationFrozen =
+        options.freezeRotation === true ||
+        gameState.standardChess === true;
+
     const nextRotation =
-        !options.freezeRotation &&
+        !rotationFrozen &&
         roundCompleted &&
         nextCompletedRounds % 5 === 0
             ? getNextRotation(gameState.rotation)
@@ -373,6 +380,26 @@ const resultingStatus =
 const fivefoldRepetition =
     isFivefoldRepetition(stateWithHistory);
 
+/*
+ * Created by QWEN:
+ *
+ * Normal Chess rooms follow the standard automatic draw
+ * rules: threefold repetition and the 50-move rule end the
+ * game without a claim. Rotating rooms keep their
+ * claim-based thresholds (fivefold automatic, 75-move
+ * automatic), checked below.
+ */
+const isStandardChess =
+    gameState.standardChess === true;
+
+const threefoldRepetition =
+    isStandardChess &&
+    isThreefoldRepetition(stateWithHistory);
+
+const fiftyMoveDraw =
+    isStandardChess &&
+    isFiftyMoveDraw(stateWithHistory);
+
 const insufficientMaterial =
     isInsufficientMaterial(stateWithHistory);
 
@@ -387,6 +414,10 @@ if (resultingStatus === "checkmate") {
     winner = nextTurn === "white" ? "black" : "white";
 } else if (resultingStatus === "stalemate") {
     endReason = "stalemate";
+} else if (threefoldRepetition) {
+    endReason = "threefold_repetition";
+} else if (fiftyMoveDraw) {
+    endReason = "fifty_move_rule";
 } else if (fivefoldRepetition) {
     endReason = "fivefold_repetition";
 } else if (insufficientMaterial) {

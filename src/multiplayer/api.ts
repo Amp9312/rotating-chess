@@ -95,7 +95,12 @@ export async function createGame(
     soloOptions?: {
         botId?: BotId;
         playerColor?: Color;
-    }
+    },
+    /* Created by QWEN: true opens a Normal Chess room —
+     * standard chess with no board rotation. The room's
+     * mode is stored server-side, so joiners pick it up
+     * from the game state automatically. */
+    standardChess = false
 ): Promise<GameSession> {
     return request<GameSession>(
         "/api/games",
@@ -103,6 +108,7 @@ export async function createGame(
             method: "POST",
             body: JSON.stringify({
                 solo,
+                standardChess,
                 ...(solo ? soloOptions ?? {} : {}),
             }),
         }

@@ -894,6 +894,44 @@ main h1 {
     gap: 12px;
 }
 
+/*
+ * Created by QWEN:
+ *
+ * Normal Chess easter egg. The title word is a button
+ * styled to be indistinguishable from the heading text —
+ * no border, no background, inherited font and color, and
+ * no hover decoration. It stays keyboard-accessible with a
+ * subtle focus ring. The words live inside one span so the
+ * flex title never grows a gap between them.
+ */
+.app-title-text {
+    display: inline;
+}
+
+.title-easter-egg {
+    background: none;
+    border: none;
+    padding: 0;
+    margin: 0;
+    font: inherit;
+    color: inherit;
+    letter-spacing: inherit;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.title-easter-egg:hover,
+.title-easter-egg:active {
+    background: none;
+    color: inherit;
+    text-decoration: none;
+}
+
+.title-easter-egg:focus-visible {
+    outline: 1px dashed #888;
+    outline-offset: 2px;
+}
+
 .app-logo {
     width: clamp(28px, 5vw, 42px);
     height: clamp(28px, 5vw, 42px);

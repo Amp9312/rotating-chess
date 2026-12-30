@@ -19,7 +19,7 @@
 import { BOT_CHARACTERS } from "../game/characters";
 
 /* Created by QWEN: displayed on the information page. */
-const APP_VERSION = "3.5";
+const APP_VERSION = "3.6";
 
 interface InfoPanelProps {
     onExit: () => void;
@@ -148,6 +148,16 @@ export function InfoPanel({ onExit }: InfoPanelProps) {
                     ratings.
                 </p>
             </div>
+
+            {/* Created by QWEN: a whisper about Normal
+                Chess — hints that classic play exists
+                without saying where to find it. */}
+            <p className="info-hint">
+                Rumor has it the board does not always have
+                to turn. A classic game waits somewhere in
+                these pages, for those who know where to
+                look.
+            </p>
 
             {/* Created by QWEN: tip jar — a ko-fi link for
                 anyone moved to fund a lesson. */}

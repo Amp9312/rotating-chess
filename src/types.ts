@@ -76,6 +76,11 @@ export type GameEndReason =
     | "seventy_five_move_rule"
     | "threefold_repetition_claim"
     | "fifty_move_rule_claim"
+    /* Created by QWEN: automatic draws in Normal Chess mode
+     * (standard chess recognizes repetition and the 50-move
+     * rule automatically, without a claim). */
+    | "threefold_repetition"
+    | "fifty_move_rule"
     | "agreement";
 
 /**
@@ -160,4 +165,16 @@ export interface GameState {
      */
     botId?: BotId | null;
     botColor?: Color | null;
+
+    /*
+     * Created by QWEN: true when the room plays standard
+     * chess ("Normal Chess" mode) — the board never rotates
+     * and draws follow the standard automatic rules
+     * (threefold repetition and the 50-move rule end the
+     * game without a claim). Optional so rooms persisted
+     * before the mode existed remain valid; a missing
+     * standardChess means rotating chess. Set by the worker
+     * at room creation.
+     */
+    standardChess?: boolean;
 }

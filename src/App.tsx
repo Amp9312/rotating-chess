@@ -141,6 +141,12 @@ function App() {
         case "threefold_repetition_claim":
             return "by a threefold repetition claim";
         case "fifty_move_rule_claim":
+            return "by the 50-move rule claim";
+        /* Created by QWEN: automatic draws in Normal Chess
+         * mode. */
+        case "threefold_repetition":
+            return "by threefold repetition";
+        case "fifty_move_rule":
             return "by the 50-move rule";
         case "agreement":
             return "by agreement";
@@ -207,6 +213,18 @@ const [newGameColorPreference, setNewGameColorPreference] =
     /* Created by QWEN: information page, reachable from the
      * home screen. */
     const [showInfo, setShowInfo] = useState(false);
+
+    /*
+     * Created by QWEN:
+     *
+     * Normal Chess easter egg. Clicking the "Rotating" word
+     * in the header swaps the home page to a standard-chess
+     * variant; clicking "Normal" in the swapped header swaps
+     * back. The mode is home-page UI only — it resets on
+     * every page load, and it decides whether newly created
+     * rooms (multiplayer and solo) freeze board rotation.
+     */
+    const [normalMode, setNormalMode] = useState(false);
 
     /*
      * Store the GameConnection outside React state.
@@ -578,8 +596,11 @@ useEffect(() => {
         try {
             setConnectionError(null);
 
+            /* Created by QWEN: the Normal Chess easter egg
+             * decides the room's rules — standard chess
+             * with no board rotation. */
             const session =
-                await createGame();
+                await createGame(false, undefined, normalMode);
 
             connectToGame(session);
         } catch (error) {
@@ -606,11 +627,14 @@ useEffect(() => {
         try {
             setConnectionError(null);
 
+            /* Created by QWEN: solo games follow the home
+             * page's mode too — the bot plays standard
+             * chess on the Normal Chess page. */
             const session =
                 await createGame(true, {
                     botId,
                     playerColor: color,
-                });
+                }, normalMode);
 
             setShowSoloPicker(false);
 
@@ -1098,16 +1122,68 @@ function handleCancelNewGame() {
         ? getEndReasonLabel(gameState.endReason)
         : "";
 
+    /*
+     * Created by QWEN:
+     *
+     * Which word the header leads with. From the home
+     * screen it follows the easter-egg toggle; during a
+     * game it follows the room's authoritative mode, so a
+     * joined Normal Chess room is labelled correctly even
+     * if this tab opened on the rotating home page.
+     */
+    const titleWord = gameState
+        ? gameState.standardChess === true
+            ? "Normal"
+            : "Rotating"
+        : normalMode
+            ? "Normal"
+            : "Rotating";
+
+    /*
+     * Created by QWEN: the easter egg only exists on the
+     * home screen — mid-game the title is a plain label,
+     * never a mode switch.
+     */
+    const canToggleHomeMode =
+        gameState === null && gameId === null;
+
     return (
         <main>
             <h1 className="app-title">
-    <img
-        src="/favicon.svg"
-        alt=""
-        className="app-logo"
-    />
-    Rotating Chess
-</h1>
+                <img
+                    src="/favicon.svg"
+                    alt=""
+                    className="app-logo"
+                />
+
+                {/* The words are wrapped in one span so the
+                    flex title keeps a single text child and
+                    the invisible toggle never adds a gap. */}
+                <span className="app-title-text">
+                    {canToggleHomeMode ? (
+                        <button
+                            type="button"
+                            className="title-easter-egg"
+                            aria-label={
+                                normalMode
+                                    ? "Back to Rotating Chess"
+                                    : "Normal Chess"
+                            }
+                            onClick={() =>
+                                setNormalMode(
+                                    mode => !mode
+                                )
+                            }
+                        >
+                            {titleWord}
+                        </button>
+                    ) : (
+                        titleWord
+                    )}
+
+                    {" "}Chess
+                </span>
+            </h1>
 
             {!gameState && !gameId && !showReplay &&
              !showSoloPicker && !showInfo &&
@@ -1125,10 +1201,14 @@ function handleCancelNewGame() {
                         visitor to the rotation twist. The
                         buttons below carry the instructions,
                         so this line only needs to say
-                        hello and hint at the spin. */}
+                        hello and hint at the spin. In
+                        Normal Chess mode the greeting
+                        becomes the standard-chess analogy
+                        instead. */}
                     <p className="home-status">
-                        Welcome to the table. The board
-                        rotates every five moves.
+                        {normalMode
+                            ? "Welcome to the table. Classic chess. The board never turns."
+                            : "Welcome to the table. The board rotates every five moves."}
                     </p>
 
                     <div className="home-group">
@@ -1281,6 +1361,7 @@ function handleCancelNewGame() {
                 <SoloPicker
                     onStart={handlePlayCharacter}
                     onExit={() => setShowSoloPicker(false)}
+                    normalMode={normalMode}
                 />
             )}
 
@@ -1467,8 +1548,12 @@ function handleCancelNewGame() {
                             />
                         )}
 
-                        {/* Developer options */}
+                        {/* Developer options. Created by
+                            QWEN: hidden in Normal Chess
+                            rooms — there is no rotation to
+                            debug there. */}
 
+                        {gameState.standardChess !== true && (
                         <div className="rotation-debug">
                             <label>
                                 <input
@@ -1537,6 +1622,7 @@ function handleCancelNewGame() {
                                 </div>
                             )}
                         </div>
+                        )}
                     </section>
 
                     {/* RIGHT COLUMN: GAME INFORMATION */}
@@ -1681,6 +1767,27 @@ function handleCancelNewGame() {
                                     );
                                 })()}
 
+                                {/* Created by QWEN: the
+                                    rotation readout is a
+                                    rotating-chess artifact —
+                                    Normal Chess rooms show
+                                    the move counter instead,
+                                    where the rotation angle
+                                    and round counter never
+                                    mean anything. */}
+                                {gameState.standardChess === true ? (
+                                    <div className="game-info">
+                                        <span>
+                                            Moves played:{" "}
+                                            <strong>
+                                                {(gameState.moveHistory ?? []).filter(
+                                                    record =>
+                                                        record.kind === "move"
+                                                ).length}
+                                            </strong>
+                                        </span>
+                                    </div>
+                                ) : (
                                 <div className="game-info">
                                     <span>
                                         Rotation: <strong>{gameState.rotation}°</strong>
@@ -1691,6 +1798,7 @@ function handleCancelNewGame() {
                                         <strong>{gameState.completedRounds}</strong>
                                     </span>
                                 </div>
+                                )}
                             </section>
                         )}
 

@@ -25,6 +25,11 @@ interface SoloPickerProps {
      * color; the parent creates the game. */
     onStart: (botId: BotId, color: Color) => void;
     onExit: () => void;
+    /* Created by QWEN: true on the Normal Chess home
+     * page — solo games started here freeze board
+     * rotation, so the intro text must not promise a
+     * turning board. */
+    normalMode: boolean;
 }
 
 function colorLabel(color: Color | ""): string {
@@ -38,6 +43,7 @@ function colorLabel(color: Color | ""): string {
 export function SoloPicker({
     onStart,
     onExit,
+    normalMode,
 }: SoloPickerProps) {
     /*
      * Both selections start empty: the player may pick the
@@ -78,11 +84,22 @@ export function SoloPicker({
         <section className="solo-picker">
             <h2>Single Player</h2>
 
+            {/* Created by QWEN: the intro follows the home
+                page's mode — Normal Chess rooms never turn
+                the board, so the rotation promise only
+                belongs on the rotating page. */}
             <p>
-                Pick your side and an opponent. The computer
-                plays the other color; the board turns 90°
-                every five completed rounds, just like in
-                matched play with other players.
+                {normalMode
+                    ? "Pick your side and an opponent. The " +
+                      "computer plays the other color; " +
+                      "standard chess. The board never " +
+                      "turns, just like in matched play " +
+                      "with other players."
+                    : "Pick your side and an opponent. The " +
+                      "computer plays the other color; the " +
+                      "board turns 90° every five completed " +
+                      "rounds, just like in matched play " +
+                      "with other players."}
             </p>
 
             <div className="solo-picker-color">

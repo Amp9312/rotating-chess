@@ -329,6 +329,18 @@ export function isFiftyMoveDrawClaimable(
     return gameState.halfMoveClock >= 100;
 }
 
+/* ------------------------------------------------------------------
+ * Created by QWEN
+ *
+ * Standard chess ends the game automatically at the 50-move
+ * threshold (100 half-moves without a pawn move or capture),
+ * where rotating chess requires a claim. Used by the
+ * Normal Chess draw evaluation in makeMove()/promotePawn().
+ * ------------------------------------------------------------------ */
+export function isFiftyMoveDraw(gameState: GameState): boolean {
+    return gameState.halfMoveClock >= 100;
+}
+
 /**
  * Determines whether the 75-move rule automatically
  * ends the game in a draw.

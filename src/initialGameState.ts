@@ -24,6 +24,10 @@ export const initialGameState: GameState = {
      * turned on; the worker sets both at room creation. */
     botId: null,
     botColor: null,
+
+    /* Created by QWEN: rotating chess by default; the worker
+     * turns standard chess on for Normal Chess rooms. */
+    standardChess: false,
 };
 
 initialGameState.positionHistory = [

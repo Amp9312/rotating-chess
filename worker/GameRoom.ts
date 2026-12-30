@@ -70,6 +70,10 @@ interface CreateRoomRequest {
      * The bot plays the other color. */
     botId?: string;
     playerColor?: string;
+    /* Created by QWEN: Normal Chess rooms — the board
+     * never rotates and standard automatic draw rules
+     * apply. */
+    standardChess?: boolean;
 }
 
 interface JoinRoomRequest {
@@ -263,6 +267,10 @@ private async scheduleRoomExpirationIfNeeded(): Promise<void> {
                 solo,
                 botId,
                 botColor: solo ? botColor : null,
+                /* Created by QWEN: Normal Chess rooms never
+                 * rotate the board; clients learn the mode
+                 * from the game state. */
+                standardChess: body.standardChess === true,
             },
             whiteToken: creatorIsBlack
                 ? ""
@@ -1210,6 +1218,9 @@ private async handleNewGameAcceptance(
         solo: room.gameState.solo,
         botId: room.gameState.botId ?? null,
         botColor: room.gameState.botColor ?? null,
+        /* Created by QWEN: a Normal Chess room stays
+         * standard chess across rematches. */
+        standardChess: room.gameState.standardChess === true,
     };
     room.pendingPromotion = null;
     room.pendingNewGame = null;

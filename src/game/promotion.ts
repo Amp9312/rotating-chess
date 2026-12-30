@@ -14,6 +14,8 @@ import {
 import {
     recordPosition,
     isFivefoldRepetition,
+    isThreefoldRepetition,
+    isFiftyMoveDraw,
     isInsufficientMaterial,
     isSeventyFiveMoveDraw,
 } from "./draw";
@@ -146,6 +148,19 @@ export function promotePawn(
 const fivefoldRepetition =
     isFivefoldRepetition(stateWithHistory);
 
+/* Created by QWEN: Normal Chess rooms use the standard
+ * automatic draw rules — see makeMove() in rules.ts. */
+const isStandardChess =
+    gameState.standardChess === true;
+
+const threefoldRepetition =
+    isStandardChess &&
+    isThreefoldRepetition(stateWithHistory);
+
+const fiftyMoveDraw =
+    isStandardChess &&
+    isFiftyMoveDraw(stateWithHistory);
+
 const insufficientMaterial =
     isInsufficientMaterial(stateWithHistory);
 
@@ -160,6 +175,10 @@ if (resultingStatus === "checkmate") {
     winner = gameState.turn === "white" ? "black" : "white";
 } else if (resultingStatus === "stalemate") {
     endReason = "stalemate";
+} else if (threefoldRepetition) {
+    endReason = "threefold_repetition";
+} else if (fiftyMoveDraw) {
+    endReason = "fifty_move_rule";
 } else if (fivefoldRepetition) {
     endReason = "fivefold_repetition";
 } else if (insufficientMaterial) {

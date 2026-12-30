@@ -50,7 +50,11 @@ async function createGame(
      * against, and which color the creator takes. Only
      * meaningful when solo. */
     botId?: BotId,
-    playerColor?: Color
+    playerColor?: Color,
+    /* Created by QWEN: Normal Chess rooms — the board
+     * never rotates and standard automatic draw rules
+     * apply. */
+    standardChess = false
 ): Promise<Response> {
 
     // Short room code for users to share.
@@ -81,6 +85,7 @@ async function createGame(
                 solo,
                 botId,
                 playerColor,
+                standardChess,
             }),
         }
     );
@@ -165,14 +170,22 @@ export default {
                 let botId: BotId | undefined;
                 let playerColor: Color | undefined;
 
+                /* Created by QWEN: Normal Chess rooms —
+                 * standard chess, no board rotation. */
+                let standardChess = false;
+
                 try {
                     const body = await request.json() as {
                         solo?: boolean;
                         botId?: unknown;
                         playerColor?: unknown;
+                        standardChess?: unknown;
                     };
 
                     solo = body?.solo === true;
+
+                    standardChess =
+                        body?.standardChess === true;
 
                     /* Validate the extras whenever present,
                      * even for non-solo games, so a
@@ -215,13 +228,15 @@ export default {
                     // Treat an unreadable body as a
                     // regular two-player game.
                     solo = false;
+                    standardChess = false;
                 }
 
                 return createGame(
                     env,
                     solo,
                     botId,
-                    playerColor
+                    playerColor,
+                    standardChess
                 );
             }
 
