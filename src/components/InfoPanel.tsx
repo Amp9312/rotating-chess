@@ -19,7 +19,7 @@
 import { BOT_CHARACTERS } from "../game/characters";
 
 /* Created by QWEN: displayed on the information page. */
-const APP_VERSION = "3.8";
+const APP_VERSION = "3.9";
 
 interface InfoPanelProps {
     onExit: () => void;
